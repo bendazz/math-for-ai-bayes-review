@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shrink the Room · Flip the Conditional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f3ee; --card:#fff; --ink:#1f2333; --soft:#646a80; --line:#e2dfd6;
+  --a:#3b82f6; --a-soft:#dbe8ff; --b:#f97362; --b-soft:#ffe1dc; --ab:#8b5cf6; --gray:#c9c6bd; --gold:#d69a00;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Outfit',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',monospace}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-weight:700;color:var(--soft);font-size:15px}
+.ep b{color:var(--ab)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:6px 14px;font-size:14px}
+.ghost:hover{color:var(--ink);border-color:var(--soft)}
+.ca{color:var(--a)} .cb{color:var(--b)} .cab{color:var(--ab)}
+
+/* ---------- stage: the Venn ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:12px;padding:0 18px}
+#venn{width:min(46vw,640px);height:auto;display:block;background:var(--card);border-radius:18px;box-shadow:0 14px 40px rgba(31,35,51,.1)}
+#venn text{font-family:'Outfit',sans-serif}
+.dot{transition:fill .35s,opacity .35s,r .35s}
+.readout{width:min(46vw,640px);background:var(--card);border-radius:14px;padding:12px 18px;box-shadow:0 0 0 1px var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:76px}
+.readout .eq{font-family:'IBM Plex Mono',monospace;font-size:clamp(20px,2.1vw,30px);font-weight:600}
+.readout .room{font-size:14px;color:var(--soft);text-align:right;line-height:1.35}
+.readout .room b{color:var(--ink)}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;font-size:.82em;margin:0 3px;text-align:center}
+.frac span:first-child{border-bottom:2px solid currentColor;padding:0 4px 1px}
+.frac span:last-child{padding-top:1px}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ab);font-weight:800;margin-bottom:12px}
+h1.q{font-size:clamp(24px,2.6vw,38px);line-height:1.2;margin:0 0 16px;font-weight:700}
+h2{font-size:clamp(22px,2.3vw,33px);line-height:1.22;margin:0 0 16px;font-weight:700}
+.lead{font-size:clamp(16px,1.45vw,20px);line-height:1.5;color:var(--soft);margin:0 0 14px}
+.lead b{color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}
+.facts>div{background:var(--card);border-radius:12px;padding:10px 14px;border-top:5px solid var(--c)}
+.facts .n{font-family:'IBM Plex Mono',monospace;font-size:clamp(24px,2.4vw,34px);font-weight:600;color:var(--c)}
+.facts .t{font-size:14px;color:var(--soft);line-height:1.3}
+
+.choices{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 18px}
+.choice{background:var(--card);border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 24px;font-size:clamp(20px,2vw,28px);font-weight:700;font-family:'IBM Plex Mono',monospace;transition:.15s}
+.choice:hover{border-color:var(--ab)}
+.choice.on{background:var(--ab);color:#fff;border-color:var(--ab);transform:translateY(-3px)}
+
+.views{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.vbtn{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 4px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(14px,1.35vw,18px);color:var(--ink);transition:.15s}
+.vbtn:hover{border-color:var(--ink)}
+.vbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.explain{background:var(--card);border-radius:14px;padding:14px 18px;box-shadow:0 0 0 1px var(--line);min-height:150px}
+.explain h3{margin:0 0 6px;font-size:clamp(18px,1.7vw,23px)}
+.explain p{margin:0 0 6px;font-size:clamp(15px,1.35vw,19px);line-height:1.5;color:var(--soft)}
+.explain p b{color:var(--ink)}
+.note{font-size:clamp(15px,1.35vw,19px);color:var(--soft);line-height:1.5;margin:0}
+.note b{color:var(--ink)}
+
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.btns button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:700;font-size:16px}
+.btns button:hover:not(:disabled){border-color:var(--ink)}
+.btns button:disabled{opacity:.4;cursor:default}
+.btns .ghost{font-size:14px;border-width:1px;padding:8px 15px;margin-left:auto;border-radius:999px}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.rooms>div{background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px var(--line);border-top:5px solid var(--c)}
+.rooms .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-weight:800}
+.rooms .v{font-family:'IBM Plex Mono',monospace;font-size:clamp(20px,2vw,28px);font-weight:600;color:var(--c)}
+.rooms .s{font-size:13px;color:var(--soft)}
+canvas{width:100%;height:min(26vh,230px);display:block;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line);margin-bottom:10px}
+
+/* ---------- chalkboard ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:12px 22px 10px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.2);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.bwrap{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:center}
+#cvenn{width:100%;height:auto}
+#cvenn text{font-family:'Kalam',cursive;fill:#f3f1e6}
+.bl{font-size:clamp(17px,1.6vw,23px);margin:3px 0;white-space:nowrap}
+.bl .aside{font-size:.68em;color:rgba(243,241,230,.75);margin-left:8px}
+.ka{color:#9cc2ff} .kb{color:#ffab9f} .kab{color:#c9b2ff} .kg{color:#ffd877}
+.flipl{margin-top:8px;border-top:2px dashed rgba(243,241,230,.35);padding-top:6px}
+.rv{opacity:0;transform:translateY(5px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.bfrac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.82em;margin:0 3px;text-align:center}
+.bfrac span:first-child{border-bottom:2px solid var(--chalk);padding:0 4px 2px}
+.bfrac span:last-child{padding-top:2px}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 10px;transform:rotate(-4deg);color:#ffd877}
+.cap{margin-top:10px;font-size:clamp(15px,1.35vw,19px);line-height:1.45;color:var(--soft);min-height:4.4em}
+.cap b{color:var(--ink)}
+
+/* ---------- quiz ---------- */
+.qz{background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--line);padding:14px 18px;margin-bottom:12px}
+.qz .qhead{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.qz .ask{font-size:clamp(17px,1.6vw,22px);font-weight:600;margin-bottom:10px}
+.qopts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.qopt{background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 4px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(14px,1.35vw,18px)}
+.qopt:hover:not(:disabled){border-color:var(--ink)}
+.qopt.right{background:#dcf5e8;border-color:#1f9d63;color:#146b43}
+.qopt.wrong{background:#fde2e1;border-color:#e5484d;color:#a8262b}
+.qopt:disabled{cursor:default}
+.qfb{min-height:2.8em;margin-top:10px;font-size:clamp(15px,1.35vw,18px);line-height:1.45;color:var(--soft)}
+.qfb b{color:var(--ink)}
+.go{background:var(--ink);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-weight:700;font-size:16px}
+.go:disabled{opacity:.35;cursor:default}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:700;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.dots{display:flex;gap:9px}
+.dotn{width:10px;height:10px;border-radius:50%;background:var(--line);border:none;padding:0}
+.dotn.on{background:var(--ab);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:10px 16px}
+  .ep{display:none}
+  #venn,.readout{width:94vw}
+  .stage{padding:12px 0}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(245,243,238,.96);gap:12px;padding:10px}
+  .views,.qopts{grid-template-columns:repeat(3,1fr)}
+  .facts,.rooms,.bwrap{grid-template-columns:1fr}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 1 · <b>Shrink the Room</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <svg id="venn" viewBox="0 0 640 420" aria-label="Venn diagram of 100 emails: spam and contains FREE">
+      <defs>
+        <mask id="mA"><rect width="640" height="420" fill="#fff"/><circle cx="250" cy="215" r="128" fill="#000"/></mask>
+        <mask id="mB"><rect width="640" height="420" fill="#fff"/><circle cx="395" cy="215" r="158" fill="#000"/></mask>
+      </defs>
+      <rect x="14" y="14" width="612" height="392" rx="14" fill="#fcfbf8" stroke="#1f2333" stroke-width="2.5" id="roomAll"/>
+      <text x="30" y="40" font-size="15" font-weight="700" fill="#646a80">all 100 emails</text>
+      <circle cx="250" cy="215" r="128" fill="rgba(59,130,246,.07)" stroke="#3b82f6" stroke-width="3"/>
+      <circle cx="395" cy="215" r="158" fill="rgba(249,115,98,.07)" stroke="#f97362" stroke-width="3"/>
+      <text x="168" y="104" font-size="20" font-weight="800" fill="#3b82f6">A: spam</text>
+      <text x="455" y="58" font-size="20" font-weight="800" fill="#f97362">B: says "FREE"</text>
+      <g id="dots"></g>
+      <rect id="shadeA" width="640" height="420" fill="rgba(245,243,238,.88)" mask="url(#mA)" opacity="0" style="transition:opacity .5s"/>
+      <rect id="shadeB" width="640" height="420" fill="rgba(245,243,238,.88)" mask="url(#mB)" opacity="0" style="transition:opacity .5s"/>
+      <circle id="ringA" cx="250" cy="215" r="128" fill="none" stroke="#3b82f6" stroke-width="7" opacity="0" style="transition:opacity .4s"/>
+      <circle id="ringB" cx="395" cy="215" r="158" fill="none" stroke="#f97362" stroke-width="7" opacity="0" style="transition:opacity .4s"/>
+      <circle id="pick" r="14" fill="none" stroke="#d69a00" stroke-width="4" opacity="0"/>
+    </svg>
+    <div class="readout" id="readout"><span class="eq" id="roEq">100 emails</span><span class="room" id="roRoom">20 spam · 40 say "FREE" · 16 both</span></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The setup</div>
+      <h1 class="q">A spam filter looks at 100 emails. Two things can be true of an email:</h1>
+      <div class="facts">
+        <div style="--c:var(--a)"><div class="n">20</div><div class="t"><b class="ca">A</b>: the email is spam</div></div>
+        <div style="--c:var(--b)"><div class="n">40</div><div class="t"><b class="cb">B</b>: the email contains the word "FREE"</div></div>
+        <div style="--c:var(--ab)"><div class="n">16</div><div class="t"><b class="cab">A and B</b>: spam that says "FREE"</div></div>
+      </div>
+      <p class="lead">Each dot is one email. Blue circle: spam. Coral circle: says "FREE." The overlap is both. We'll use this one picture to find <span class="mono">P(A)</span>, <span class="mono">P(B)</span>, <span class="mono">P(AB)</span>, <span class="mono">P(A | B)</span>, and <span class="mono">P(B | A)</span>.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">Explore the picture</div>
+      <h2>Every probability is a fraction: the dots you want, out of the dots in the room.</h2>
+      <div class="views" id="views">
+        <button class="vbtn" data-v="A">P(A)</button>
+        <button class="vbtn" data-v="B">P(B)</button>
+        <button class="vbtn" data-v="AB">P(AB)</button>
+        <button class="vbtn" data-v="AgB">P(A | B)</button>
+        <button class="vbtn" data-v="BgA">P(B | A)</button>
+      </div>
+      <div class="explain" id="explain"><h3>Pick one</h3><p>Click each button in order. Watch which dots light up, and which <b>room</b> you count them in.</p></div>
+    </section>
+
+    <!-- 4 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="bwrap">
+          <svg id="cvenn" viewBox="0 0 300 220">
+            <rect x="6" y="6" width="288" height="208" rx="8" fill="none" stroke="#f3f1e6" stroke-width="2.5"/>
+            <circle cx="118" cy="112" r="62" fill="none" stroke="#9cc2ff" stroke-width="3"/>
+            <circle cx="186" cy="112" r="76" fill="none" stroke="#ffab9f" stroke-width="3"/>
+            <text x="74" y="44" font-size="18" fill="#9cc2ff">A</text>
+            <text x="250" y="40" font-size="18" fill="#ffab9f">B</text>
+            <g class="rv" data-s="1">
+              <text x="86" y="120" font-size="24" text-anchor="middle">4</text>
+              <text x="150" y="120" font-size="24" text-anchor="middle" fill="#c9b2ff">16</text>
+              <text x="222" y="120" font-size="24" text-anchor="middle">24</text>
+              <text x="40" y="200" font-size="22" text-anchor="middle">56</text>
+            </g>
+          </svg>
+          <div>
+            <div class="bl rv" data-s="1">total: 4 + 16 + 24 + 56 = 100</div>
+            <div class="bl rv" data-s="2"><span class="ka">P(A)</span> = <span class="bfrac"><span>20</span><span>100</span></span> = 0.2 &nbsp; <span class="kb">P(B)</span> = <span class="bfrac"><span>40</span><span>100</span></span> = 0.4</div>
+            <div class="bl rv" data-s="3"><span class="kab">P(AB)</span> = <span class="bfrac"><span>16</span><span>100</span></span> = 0.16 <span class="aside">the overlap</span></div>
+            <div class="bl rv" data-s="4"><span class="kab">P(A | B)</span> = <span class="bfrac"><span>16</span><span>40</span></span> = <span class="bfrac"><span>P(AB)</span><span>P(B)</span></span> = <span class="circ">0.4</span></div>
+            <div class="bl rv" data-s="5"><span class="kab">P(B | A)</span> = <span class="bfrac"><span>16</span><span>20</span></span> = <span class="bfrac"><span>P(AB)</span><span>P(A)</span></span> = <span class="circ">0.8</span></div>
+          </div>
+        </div>
+        <div class="flipl rv" data-s="6">
+          <div class="bl">same top (16), different bottom → <span class="kg">P(A | B) ≠ P(B | A)</span></div>
+        </div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="scene">
+      <div class="kicker">Your turn</div>
+      <h2>Name that probability. Look at what's lit up, and which room it's in.</h2>
+      <div class="qz">
+        <div class="qhead"><span id="qN">Round 1 of 6</span><span id="qScore">Score 0</span></div>
+        <div class="ask" id="qAsk">Which probability does the picture show?</div>
+        <div class="qopts" id="qopts"></div>
+        <div class="qfb" id="qfb"></div>
+      </div>
+      <button class="go" id="qNext" disabled>Next picture →</button>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dotsNav"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const CA = { x: 250, y: 215, r: 128 }, CB = { x: 395, y: 215, r: 158 };
+  const inC = (c, x, y) => (x - c.x) ** 2 + (y - c.y) ** 2 < (c.r - 10) ** 2;
+  const outC = (c, x, y) => (x - c.x) ** 2 + (y - c.y) ** 2 > (c.r + 10) ** 2;
+  const COUNTS = { Aonly: 4, AB: 16, Bonly: 24, none: 56 };
+  const COL = { A: '#3b82f6', B: '#f97362', AB: '#8b5cf6', gray: '#c9c6bd' };
+
+  // ---------- place 100 dots, region by region ----------
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const dots = [];
+  function place(region, n) {
+    let tries = 0;
+    while (n > 0 && tries < 200000) {
+      tries++;
+      const x = 30 + rnd() * 580, y = 30 + rnd() * 360;
+      const a = inC(CA, x, y), b = inC(CB, x, y), na = outC(CA, x, y), nb = outC(CB, x, y);
+      const ok = region === 'AB' ? a && b : region === 'Aonly' ? a && nb : region === 'Bonly' ? b && na : na && nb && y > 52;
+      const onLabel = (x > 150 && x < 300 && y > 78 && y < 116) || (x > 440 && x < 625 && y > 36 && y < 80) || (x < 170 && y < 52);
+      if (!ok || onLabel || dots.some(d => (d.x - x) ** 2 + (d.y - y) ** 2 < 26 * 26)) continue;
+      dots.push({ x, y, A: region === 'AB' || region === 'Aonly', B: region === 'AB' || region === 'Bonly' }); n--;
+    }
+  }
+  place('AB', COUNTS.AB); place('Aonly', COUNTS.Aonly); place('Bonly', COUNTS.Bonly); place('none', COUNTS.none);
+  const g = $('dots');
+  dots.forEach(d => {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', d.x); c.setAttribute('cy', d.y); c.setAttribute('r', 7.5);
+    c.setAttribute('class', 'dot'); g.appendChild(c); d.el = c;
+  });
+  const baseColor = d => d.A && d.B ? COL.AB : d.A ? COL.A : d.B ? COL.B : '#9a978d';
+  function paint(targetFn, room, hc) {
+    dots.forEach(d => {
+      const inRoom = room === 'all' || (room === 'A' ? d.A : d.B);
+      const hit = targetFn ? targetFn(d) : true;
+      d.el.setAttribute('fill', !targetFn ? baseColor(d) : hit && inRoom ? (hc || COL.AB) : inRoom ? '#8e8b82' : COL.gray);
+      d.el.setAttribute('r', targetFn && hit && inRoom ? 9 : 7.5);
+      d.el.setAttribute('opacity', inRoom ? 1 : .35);
+    });
+    $('shadeA').setAttribute('opacity', room === 'A' ? 1 : 0);
+    $('shadeB').setAttribute('opacity', room === 'B' ? 1 : 0);
+    $('ringA').setAttribute('opacity', room === 'A' ? 1 : 0);
+    $('ringB').setAttribute('opacity', room === 'B' ? 1 : 0);
+  }
+  function readout(eq, room) { $('roEq').innerHTML = eq; $('roRoom').innerHTML = room; }
+  const fr = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function tone(freq, dur, vol, when, type) {
+    if (!soundOn) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), gn = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(gn).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const blip = () => tone(880, 0.08, 0.04);
+  const shrink = () => { tone(520, 0.18, 0.04, 0, 'triangle'); tone(390, 0.22, 0.04, 0.12, 'triangle'); };
+  const right = () => { tone(784, 0.09, 0.05); tone(1175, 0.15, 0.05, 0.08); };
+  const wrong = () => tone(200, 0.22, 0.05, 0, 'square');
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- the five views ----------
+  const VIEWS = {
+    A:   { hc: COL.A, tgt: d => d.A, room: 'all', eq: `P(A) = ${fr(20, 100)} = 0.2`, rm: 'room: <b>all 100 emails</b>',
+           h: 'P(A): the chance an email is spam', p: ['Light up the spam emails: <b>20</b> dots inside the blue circle, including the overlap.', 'The room is <b>every email</b>, all 100. So P(A) = 20/100 = <b>0.2</b>.'] },
+    B:   { hc: COL.B, tgt: d => d.B, room: 'all', eq: `P(B) = ${fr(40, 100)} = 0.4`, rm: 'room: <b>all 100 emails</b>',
+           h: 'P(B): the chance an email says "FREE"', p: ['Light up the coral circle: <b>40</b> emails say "FREE," counting the overlap.', 'Still the whole room. P(B) = 40/100 = <b>0.4</b>.'] },
+    AB:  { tgt: d => d.A && d.B, room: 'all', eq: `P(AB) = ${fr(16, 100)} = 0.16`, rm: 'room: <b>all 100 emails</b>',
+           h: 'P(AB): spam AND says "FREE"', p: ['Only the <b>overlap</b> counts: emails that are spam <b>and</b> say "FREE." There are 16.', 'The room is still all 100. P(AB) = 16/100 = <b>0.16</b>.'] },
+    AgB: { tgt: d => d.A && d.B, room: 'B', eq: `P(A | B) = ${fr(16, 40)} = 0.4`, rm: 'room shrinks to <b>the 40 "FREE" emails</b>',
+           h: 'P(A | B): spam, GIVEN it says "FREE"', p: ['"Given B" means <b>throw out every email that doesn\'t say "FREE."</b> The room shrinks to the coral circle: 40 emails.', 'In that smaller room, the spam ones are the 16 in the overlap. P(A | B) = 16/40 = <b>0.4</b> = P(AB) ÷ P(B).'] },
+    BgA: { tgt: d => d.A && d.B, room: 'A', eq: `P(B | A) = ${fr(16, 20)} = 0.8`, rm: 'room shrinks to <b>the 20 spam emails</b>',
+           h: 'P(B | A): says "FREE," GIVEN it\'s spam', p: ['Now the room is the <b>blue circle</b>: only the 20 spam emails.', 'The same 16 overlap dots, but out of a smaller room: P(B | A) = 16/20 = <b>0.8</b> = P(AB) ÷ P(A). <b>Not</b> the same as P(A | B)!'] }
+  };
+  function showView(v) {
+    const V = VIEWS[v];
+    document.querySelectorAll('.vbtn').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    paint(V.tgt, V.room, V.hc);
+    readout(V.eq, V.rm);
+    $('explain').innerHTML = `<h3>${V.h}</h3>` + V.p.map(t => `<p>${t}</p>`).join('');
+    V.room === 'all' ? blip() : shrink();
+  }
+  document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => showView(b.dataset.v));
+  function neutral() {
+    paint(null, 'all');
+    readout('100 emails', '<b class="ca">20</b> spam · <b class="cb">40</b> say "FREE" · <b class="cab">16</b> both');
+  }
+
+  // ---------- chalkboard ----------
+  const MAXSTEP = 6;
+  const CAPS = [
+    "Same picture, now on paper. First write the count in each of the four regions. Click <b>Next</b> for each step.",
+    "<b>Step 1 · Fill in the regions.</b> 16 in the overlap. Spam that doesn't say FREE: 20 − 16 = 4. FREE but not spam: 40 − 16 = 24. Neither: 100 − 4 − 16 − 24 = 56.",
+    "<b>Step 2 · P(A) and P(B).</b> The whole circle out of the whole room: 20/100 and 40/100.",
+    "<b>Step 3 · P(AB).</b> Just the overlap, out of the whole room: 16/100.",
+    "<b>Step 4 · P(A | B).</b> Shrink the room to B. The top is still the overlap, 16. The bottom is now B's 40. In probabilities: P(AB) ÷ P(B).",
+    "<b>Step 5 · P(B | A).</b> Shrink the room to A instead. Same top, 16. The bottom is A's 20. P(AB) ÷ P(A) = 0.8.",
+    "<b>Step 6 · Compare the two.</b> Both conditionals have the same top, the overlap of 16. What changes is the room on the bottom: 40 for P(A | B), 20 for P(B | A). Same overlap, different room, different answer: 0.4 vs 0.8."
+  ];
+  let bStep = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  function setBoard(s) {
+    bStep = s;
+    rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s));
+    $('cap').innerHTML = CAPS[s];
+    const map = { 2: ['A', 'all'], 3: ['AB', 'all'], 4: ['AB', 'B'], 5: ['AB', 'A'] };
+    if (map[s]) { const [t, r] = map[s]; paint(t === 'A' ? d => d.A : d => d.A && d.B, r, t === 'A' ? COL.A : COL.AB); }
+    else neutral();
+    updateNav();
+  }
+
+  // ---------- quiz ----------
+  const OPTS = ['A', 'B', 'AB', 'AgB', 'BgA'];
+  const LBL = { A: 'P(A)', B: 'P(B)', AB: 'P(AB)', AgB: 'P(A | B)', BgA: 'P(B | A)' };
+  const ROUNDS = ['AgB', 'A', 'BgA', 'AB', 'B', 'AgB'];
+  const WHY = {
+    A: 'The spam dots are lit, and the room is all 100 emails: P(A) = 20/100.',
+    B: 'The "FREE" dots are lit, and the room is all 100: P(B) = 40/100.',
+    AB: 'Only the overlap is lit, and nothing was thrown out: P(AB) = 16/100.',
+    AgB: 'The room shrank to the "FREE" circle, and the spam ones in it are lit: P(A | B) = 16/40.',
+    BgA: 'The room shrank to the spam circle, and the "FREE" ones in it are lit: P(B | A) = 16/20.'
+  };
+  let qi = 0, score = 0, answered = false;
+  OPTS.forEach(o => {
+    const b = document.createElement('button'); b.className = 'qopt'; b.textContent = LBL[o]; b.dataset.o = o;
+    b.onclick = () => answer(o, b); $('qopts').appendChild(b);
+  });
+  function loadRound() {
+    answered = false;
+    const v = ROUNDS[qi], V = VIEWS[v];
+    paint(V.tgt, V.room, V.hc);
+    readout('?', V.room === 'all' ? 'room: <b>all 100 emails</b>' : V.room === 'B' ? 'room: <b>only the "FREE" emails</b>' : 'room: <b>only the spam emails</b>');
+    $('qN').textContent = `Round ${qi + 1} of ${ROUNDS.length}`;
+    document.querySelectorAll('.qopt').forEach(b => { b.disabled = false; b.className = 'qopt'; });
+    $('qfb').innerHTML = ''; $('qNext').disabled = true;
+    $('qNext').textContent = qi === ROUNDS.length - 1 ? 'Finish' : 'Next picture →';
+  }
+  function answer(o, btn) {
+    if (answered) return; answered = true;
+    const v = ROUNDS[qi], ok = o === v;
+    if (ok) { score++; right(); } else wrong();
+    document.querySelectorAll('.qopt').forEach(b => { b.disabled = true; if (b.dataset.o === v) b.classList.add('right'); });
+    if (!ok) btn.classList.add('wrong');
+    $('qfb').innerHTML = (ok ? '<b>Yes.</b> ' : `<b>It's ${LBL[v]}.</b> `) + WHY[v];
+    readout(VIEWS[v].eq, VIEWS[v].rm);
+    $('qScore').textContent = `Score ${score}`;
+    $('qNext').disabled = false;
+  }
+  $('qNext').onclick = () => {
+    if (qi < ROUNDS.length - 1) { qi++; loadRound(); return; }
+    $('qN').textContent = 'Done'; $('qAsk').textContent = `You named ${score} of ${ROUNDS.length}.`;
+    document.querySelectorAll('.qopt').forEach(b => b.disabled = true);
+    $('qfb').innerHTML = 'The rule every time: <b>what\'s lit</b> goes on top, <b>the room</b> goes on the bottom. A bar "|" means the room shrank.';
+    $('qNext').disabled = true; neutral();
+  };
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  const BOARD = 2, QUIZ = 3;
+  let cur = 0, busy = false;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button'); d.className = 'dotn'; d.setAttribute('aria-label', 'Scene ' + (i + 1));
+    d.onclick = () => show(i, false); $('dotsNav').appendChild(d);
+  });
+  function show(i, fromBack) {
+    if (busy) return;
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dotsNav').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    $('pick').setAttribute('opacity', 0);
+    if (i === 0) neutral();
+    if (i === 1) { document.querySelectorAll('.vbtn').forEach(b => b.classList.remove('on')); neutral(); $('explain').innerHTML = '<h3>Pick one</h3><p>Click each button in order. Watch which dots light up, and which <b>room</b> you count them in.</p>'; }
+    if (i === BOARD) setBoard(fromBack ? MAXSTEP : 0);
+    if (i === QUIZ) {
+      qi = 0; score = 0; $('qScore').textContent = 'Score 0'; $('qAsk').textContent = 'Which probability does the picture show?';
+      loadRound();
+    }
+    updateNav();
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1;
+    $('nextBtn').textContent = (cur === BOARD && bStep < MAXSTEP) ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (busy) return;
+    if (cur === BOARD && bStep < MAXSTEP) { setBoard(bStep + 1); return; }
+    if (cur < scenes.length - 1) show(cur + 1, false);
+  }
+  function back() {
+    if (busy) return;
+    if (cur === BOARD && bStep > 0) { setBoard(bStep - 1); return; }
+    if (cur > 0) show(cur - 1, true);
+  }
+  $('nextBtn').onclick = next; $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  console.assert(dots.length === 100, 'expected 100 dots, placed ' + dots.length);
+  show(0, false);
+})();
+</script>
+</body>
+</html>

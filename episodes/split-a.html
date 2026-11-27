@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split A in Two · Flip the Conditional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f1ec; --card:#fff; --ink:#1f2333; --soft:#646a80; --line:#e2dfd6;
+  --a:#3b82f6; --b:#f97362; --ab:#8b5cf6; --abc:#14b8a6; --gray:#c9c6bd;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Outfit',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',monospace}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto 1fr auto;height:100vh}
+.app.solo .stage{display:none}
+.app.solo .panel{grid-column:1/-1;justify-content:center;padding:10px 28px}
+.app.solo .scene{max-width:900px}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-weight:700;color:var(--soft);font-size:15px}
+.ep b{color:var(--ab)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:6px 14px;font-size:14px}
+.ghost:hover{color:var(--ink);border-color:var(--soft)}
+.ca{color:var(--a)} .cb{color:var(--b)} .cab{color:var(--ab)} .cabc{color:var(--abc)}
+
+/* ---------- stage ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:12px;padding:0 18px}
+#venn{width:min(46vw,640px);height:auto;display:block;background:var(--card);border-radius:18px;box-shadow:0 14px 40px rgba(31,35,51,.1)}
+#venn text{font-family:'Outfit',sans-serif}
+.dot{transition:fill .4s,opacity .4s}
+.readout{width:min(46vw,640px);background:var(--card);border-radius:14px;padding:12px 18px;box-shadow:0 0 0 1px var(--line);min-height:70px;display:flex;align-items:center;justify-content:center;text-align:center}
+.readout .eq{font-family:'IBM Plex Mono',monospace;font-size:clamp(17px,1.8vw,26px);font-weight:600}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ab);font-weight:800;margin-bottom:10px}
+h2{font-size:clamp(22px,2.2vw,32px);line-height:1.22;margin:0 0 14px;font-weight:700}
+.lead{font-size:clamp(16px,1.45vw,20px);line-height:1.5;color:var(--soft);margin:0 0 12px}
+.lead b{color:var(--ink)}
+.steps{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}
+.sbtn{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:11px 16px;font-size:clamp(15px,1.45vw,19px);font-weight:600;color:var(--ink);transition:.15s}
+.sbtn .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-family:'IBM Plex Mono',monospace;font-size:15px}
+.sbtn:hover{border-color:var(--ink)}
+.sbtn.on{border-color:var(--ab);background:#f4efff}
+.sbtn.on .no{background:var(--ab);color:#fff}
+.note{font-size:clamp(15px,1.35vw,19px);color:var(--soft);line-height:1.5;margin:0}
+.note b{color:var(--ink)}
+
+/* ---------- chalkboard ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:16px 26px 14px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.2);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.bl{font-size:clamp(19px,1.8vw,27px);margin:5px 0;white-space:nowrap}
+.app.solo .bl{font-size:clamp(22px,2.2vw,32px);margin:8px 0}
+.bl .aside{font-size:.62em;color:rgba(243,241,230,.75);margin-left:10px}
+.ka{color:#9cc2ff} .kb{color:#ffab9f} .kab{color:#c9b2ff} .kabc{color:#7fe3d6} .kg{color:#ffd877}
+.sep{border-top:2px dashed rgba(243,241,230,.3);margin:10px 0}
+.box{display:inline-block;border:2.5px solid #ffd877;border-radius:8px;padding:0 12px;color:#ffd877}
+.bfrac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.8em;margin:0 3px;text-align:center}
+.bfrac span:first-child{border-bottom:2px solid var(--chalk);padding:0 4px 2px}
+.bfrac span:last-child{padding-top:2px}
+.strike{text-decoration:line-through;text-decoration-color:#ffd877;text-decoration-thickness:2px}
+.rv{opacity:0;transform:translateY(5px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.cap{margin-top:12px;font-size:clamp(15px,1.35vw,19px);line-height:1.45;color:var(--soft);min-height:3.2em}
+.cap b{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:700;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.dots{display:flex;gap:9px}
+.dotn{width:10px;height:10px;border-radius:50%;background:var(--line);border:none;padding:0}
+.dotn.on{background:var(--ab);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:10px 16px}
+  .ep{display:none}
+  #venn,.readout{width:94vw}
+  .stage{padding:12px 0}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(243,241,236,.96);gap:12px;padding:10px}
+  .bl{white-space:normal}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app solo" id="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 2 · <b>Split A in Two</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <svg id="venn" viewBox="0 0 640 420" aria-label="Venn diagram of 100 emails: spam and contains FREE">
+      <defs>
+        <mask id="mB"><rect width="640" height="420" fill="#fff"/><circle cx="395" cy="215" r="158" fill="#000"/></mask>
+        <mask id="mBc"><rect width="640" height="420" fill="#000"/><circle cx="395" cy="215" r="158" fill="#fff"/></mask>
+        <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="rgba(20,184,166,.28)" stroke-width="4"/></pattern>
+      </defs>
+      <rect x="14" y="14" width="612" height="392" rx="14" fill="#fcfbf8" stroke="#1f2333" stroke-width="2.5"/>
+      <rect id="bcHatch" x="14" y="14" width="612" height="392" rx="14" fill="url(#hatch)" mask="url(#mB)" opacity="0" style="transition:opacity .5s"/>
+      <text x="30" y="40" font-size="15" font-weight="700" fill="#646a80">all 100 emails</text>
+      <circle cx="250" cy="215" r="128" fill="rgba(59,130,246,.07)" stroke="#3b82f6" stroke-width="3" id="cA"/>
+      <circle cx="395" cy="215" r="158" fill="rgba(249,115,98,.07)" stroke="#f97362" stroke-width="3"/>
+      <text x="168" y="104" font-size="20" font-weight="800" fill="#3b82f6">A: spam</text>
+      <text x="455" y="58" font-size="20" font-weight="800" fill="#f97362">B: says "FREE"</text>
+      <g id="dots"></g>
+      <text id="bcLab" x="30" y="64" font-size="17" font-weight="800" fill="#0f9488" stroke="#fcfbf8" stroke-width="5" paint-order="stroke" opacity="0" style="transition:opacity .5s">Bᶜ: no "FREE" (60)</text>
+    </svg>
+    <div class="readout"><span class="eq" id="eq">100 emails</span></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0: algebra, no picture -->
+    <section class="scene">
+      <div class="kicker">Part 1 · A little algebra</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">from last time: &nbsp;<span class="kab">P(A | B)</span> = <span class="bfrac"><span>P(AB)</span><span>P(B)</span></span></div>
+        <div class="bl rv" data-s="2">multiply both sides by P(B): &nbsp;P(A | B) · P(B) = P(AB)</div>
+        <div class="bl rv" data-s="3">so: &nbsp;<span class="box">P(AB) = P(A | B) · P(B)</span></div>
+        <div class="sep rv" data-s="4"></div>
+        <div class="bl rv" data-s="4">swap the roles of A and B: &nbsp;<span class="kab">P(B | A)</span> = <span class="bfrac"><span>P(AB)</span><span>P(A)</span></span></div>
+        <div class="bl rv" data-s="5">so: &nbsp;<span class="box">P(AB) = P(B | A) · P(A)</span></div>
+      </div>
+      <div class="cap" id="cap0"></div>
+    </section>
+
+    <!-- 1: the picture -->
+    <section class="scene">
+      <div class="kicker">Part 2 · Split A in two</div>
+      <h2>Every spam email either says "FREE" or doesn't. So B cuts circle A into two pieces.</h2>
+      <div class="steps">
+        <button class="sbtn" data-k="A"><span class="no">1</span>Light up A: all the spam</button>
+        <button class="sbtn" data-k="Bc"><span class="no">2</span>What is Bᶜ? &nbsp;<span class="mono cabc">"not B"</span></button>
+        <button class="sbtn" data-k="split"><span class="no">3</span>Cut A along B: &nbsp;<span class="mono"><span class="cab">AB</span> and <span class="cabc">ABᶜ</span></span></button>
+        <button class="sbtn" data-k="sum"><span class="no">4</span>Put the pieces back together</button>
+      </div>
+      <p class="note" id="pnote">Click the steps in order.</p>
+    </section>
+
+    <!-- 2: substitute -->
+    <section class="scene">
+      <div class="kicker">Part 3 · Substitute the conditionals</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">from the picture: &nbsp;<span class="ka">P(A)</span> = <span class="kab">P(AB)</span> + <span class="kabc">P(ABᶜ)</span></div>
+        <div class="bl rv" data-s="2">from Part 1: &nbsp;<span class="kab">P(AB)</span> = P(A | B) · P(B)</div>
+        <div class="bl rv" data-s="3">same rule with Bᶜ: &nbsp;<span class="kabc">P(ABᶜ)</span> = P(A | Bᶜ) · P(Bᶜ)</div>
+        <div class="bl rv" data-s="4" style="margin-top:10px"><span class="box">P(A) = P(A | B) · P(B) + P(A | Bᶜ) · P(Bᶜ)</span></div>
+        <div class="sep rv" data-s="5"></div>
+        <div class="bl rv" data-s="5">check: &nbsp;<span class="bfrac"><span>16</span><span>40</span></span> · <span class="bfrac"><span>40</span><span>100</span></span> + <span class="bfrac"><span>4</span><span>60</span></span> · <span class="bfrac"><span>60</span><span>100</span></span> = <span class="bfrac"><span>16</span><span>100</span></span> + <span class="bfrac"><span>4</span><span>100</span></span> = <span class="bfrac"><span>20</span><span>100</span></span> ✓</div>
+      </div>
+      <div class="cap" id="cap2"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dotsNav"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const COL = { A: '#3b82f6', B: '#f97362', AB: '#8b5cf6', ABc: '#14b8a6', none: '#9a978d', dim: '#d9d6cd' };
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function tone(freq, dur, vol, when, type) {
+    if (!soundOn) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const blip = () => tone(880, 0.08, 0.04);
+  const chord = () => { tone(523, 0.18, 0.04); tone(659, 0.18, 0.04, 0.06); tone(784, 0.24, 0.04, 0.12); };
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- the same 100 emails as Shrink the Room ----------
+  const CA = { x: 250, y: 215, r: 128 }, CB = { x: 395, y: 215, r: 158 };
+  const inC = (c, x, y) => (x - c.x) ** 2 + (y - c.y) ** 2 < (c.r - 10) ** 2;
+  const outC = (c, x, y) => (x - c.x) ** 2 + (y - c.y) ** 2 > (c.r + 10) ** 2;
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const dots = [];
+  function place(region, n) {
+    let tries = 0;
+    while (n > 0 && tries < 200000) {
+      tries++;
+      const x = 30 + rnd() * 580, y = 30 + rnd() * 360;
+      const a = inC(CA, x, y), b = inC(CB, x, y), na = outC(CA, x, y), nb = outC(CB, x, y);
+      const ok = region === 'AB' ? a && b : region === 'Aonly' ? a && nb : region === 'Bonly' ? b && na : na && nb && y > 52;
+      const onLabel = (x > 150 && x < 300 && y > 78 && y < 116) || (x > 440 && x < 625 && y > 36 && y < 80) || (x < 170 && y < 52);
+      if (!ok || onLabel || dots.some(d => (d.x - x) ** 2 + (d.y - y) ** 2 < 26 * 26)) continue;
+      dots.push({ x, y, A: region === 'AB' || region === 'Aonly', B: region === 'AB' || region === 'Bonly' }); n--;
+    }
+  }
+  place('AB', 16); place('Aonly', 4); place('Bonly', 24); place('none', 56);
+  dots.forEach(d => {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', d.x); c.setAttribute('cy', d.y); c.setAttribute('r', 7.5); c.setAttribute('class', 'dot');
+    $('dots').appendChild(c); d.el = c;
+  });
+  const base = d => d.A && d.B ? COL.AB : d.A ? COL.A : d.B ? COL.B : COL.none;
+  function paint(fn) {   // fn(d) -> [fill, opacity, radius]
+    dots.forEach(d => { const [f, o, r] = fn(d); d.el.setAttribute('fill', f); d.el.setAttribute('opacity', o); d.el.setAttribute('r', r || 7.5); });
+  }
+  const neutral = () => { paint(d => [base(d), 1]); hatch(false); };
+  const hatch = on => { $('bcHatch').setAttribute('opacity', on ? 1 : 0); $('bcLab').setAttribute('opacity', on ? 1 : 0); };
+  const eq = h => $('eq').innerHTML = h;
+  const fr = (a, b) => `<span style="display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;font-size:.82em;text-align:center"><span style="border-bottom:2px solid currentColor;padding:0 3px 1px">${a}</span><span>${b}</span></span>`;
+
+  // ---------- part 2 steps ----------
+  const PART2 = {
+    A:     () => { paint(d => d.A ? [COL.A, 1, 9] : [COL.dim, .5]); hatch(false);
+                   eq(`<span class="ca">P(A)</span> = ${fr(20, 100)} = 0.2`);
+                   return 'These are the <b>20 spam emails</b>: everything inside the blue circle, including the part that overlaps B.'; },
+    Bc:    () => { paint(d => !d.B ? [COL.ABc, d.A ? 1 : .55, d.A ? 9 : 7.5] : [COL.dim, .45]); hatch(true);
+                   eq(`<span class="cabc">P(Bᶜ)</span> = ${fr(60, 100)} = 0.6`);
+                   return '<b>Bᶜ</b> ("B complement," read "not B") is every email that does <b>not</b> say "FREE": everything outside the coral circle, all 60 of them. Every email is in B or in Bᶜ, never both.'; },
+    split: () => { paint(d => d.A && d.B ? [COL.AB, 1, 9] : d.A ? [COL.ABc, 1, 9] : [COL.dim, .45]); hatch(true);
+                   eq(`<span class="cab">AB: 16</span> &nbsp;+&nbsp; <span class="cabc">ABᶜ: 4</span>`);
+                   return 'B splits the spam into two pieces that don\'t overlap: <b class="cab">AB</b>, spam that says "FREE" (16), and <b class="cabc">ABᶜ</b>, spam that doesn\'t (4).'; },
+    sum:   () => { paint(d => d.A && d.B ? [COL.AB, 1, 9] : d.A ? [COL.ABc, 1, 9] : [COL.dim, .45]); hatch(false); chord();
+                   eq(`<span class="ca">P(A)</span> = <span class="cab">P(AB)</span> + <span class="cabc">P(ABᶜ)</span> = 0.16 + 0.04 = 0.2`);
+                   return 'The two pieces make up all of A, with nothing counted twice: 16 + 4 = 20. So <b>P(A) = P(AB) + P(ABᶜ)</b>.'; }
+  };
+  document.querySelectorAll('.sbtn').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('on', x === b));
+    $('pnote').innerHTML = PART2[b.dataset.k]();
+    blip();
+  });
+
+  // ---------- boards ----------
+  const CAPS0 = [
+    "No picture this time. Just the definition from last episode and one line of algebra. Click <b>Next</b> for each step.",
+    "<b>Step 1.</b> The conditional from Shrink the Room: the overlap, out of B's room.",
+    "<b>Step 2.</b> Multiply both sides by P(B).",
+    "<b>Step 3.</b> Read it the other way around: the chance of both = the chance of A given B, times the chance of B.",
+    "<b>Step 4.</b> Nothing says B has to be the room. Swap the letters, and P(B | A) is the overlap out of A's room.",
+    "<b>Step 5.</b> Multiply by P(A). Two ways to write the same P(AB). Use whichever matches the conditional you're given."
+  ];
+  const CAPS2 = [
+    "Now put Part 1 and Part 2 together. Click <b>Next</b> for each step.",
+    "<b>Step 1 · Start from the picture.</b> A is made of two pieces: the part inside B and the part outside it.",
+    "<b>Step 2 · Replace P(AB)</b> with the product from Part 1.",
+    "<b>Step 3 · Replace P(ABᶜ)</b> with the same rule. Bᶜ is just another event, so it can play B's role: P(ABᶜ) = P(A | Bᶜ) · P(Bᶜ).",
+    "<b>Step 4 · The result.</b> P(A) as a sum of two products, each a conditional times the chance of its room.",
+    "<b>Step 5 · Check it with the emails.</b> P(A | B) = 16/40 and P(A | Bᶜ) = 4/60 (4 of the 60 non-FREE emails are spam). The 40s cancel and the 60s cancel: 16/100 + 4/100 = 20/100."
+  ];
+  const MAX0 = 5, MAX2 = 5;
+  let s0 = 0, s2 = 0;
+  const rv0 = [...document.querySelectorAll('.scene:nth-of-type(1) .rv')];
+  const rv2 = [...document.querySelectorAll('.scene:nth-of-type(3) .rv')];
+  function setB0(s) { s0 = s; rv0.forEach(el => el.classList.toggle('on', +el.dataset.s <= s)); $('cap0').innerHTML = CAPS0[s]; updateNav(); }
+  function setB2(s) {
+    s2 = s; rv2.forEach(el => el.classList.toggle('on', +el.dataset.s <= s)); $('cap2').innerHTML = CAPS2[s];
+    if (s === 0) { neutral(); eq('P(A) = ?'); }
+    if (s === 1) { PART2.split(); eq(`<span class="ca">P(A)</span> = <span class="cab">P(AB)</span> + <span class="cabc">P(ABᶜ)</span>`); }
+    if (s === 2) { paint(d => d.B ? (d.A ? [COL.AB, 1, 9] : [COL.B, .9]) : [COL.dim, .4]); hatch(false);
+                   eq(`P(A | B) · P(B) = ${fr(16, 40)} · ${fr(40, 100)} = ${fr(16, 100)}`); }
+    if (s === 3) { paint(d => !d.B ? (d.A ? [COL.ABc, 1, 9] : [COL.none, .9]) : [COL.dim, .4]); hatch(true);
+                   eq(`P(A | Bᶜ) · P(Bᶜ) = ${fr(4, 60)} · ${fr(60, 100)} = ${fr(4, 100)}`); }
+    if (s >= 4) { PART2.split(); hatch(false); eq(`P(A) = ${fr(16, 100)} + ${fr(4, 100)} = ${fr(20, 100)} = 0.2`); }
+    updateNav();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button'); d.className = 'dotn'; d.setAttribute('aria-label', 'Part ' + (i + 1));
+    d.onclick = () => go(i, false); $('dotsNav').appendChild(d);
+  });
+  function go(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dotsNav').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    $('app').classList.toggle('solo', i === 0);
+    if (i === 0) setB0(fromBack ? MAX0 : 0);
+    if (i === 1) { document.querySelectorAll('.sbtn').forEach(x => x.classList.remove('on')); neutral(); eq('100 emails'); $('pnote').innerHTML = 'Click the steps in order.'; }
+    if (i === 2) setB2(fromBack ? MAX2 : 0);
+    updateNav();
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0 && s0 === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1 && s2 === MAX2;
+    const stepping = (cur === 0 && s0 < MAX0) || (cur === 2 && s2 < MAX2);
+    $('nextBtn').textContent = stepping ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === 0 && s0 < MAX0) return setB0(s0 + 1);
+    if (cur === 2 && s2 < MAX2) return setB2(s2 + 1);
+    if (cur < scenes.length - 1) go(cur + 1, false);
+  }
+  function back() {
+    if (cur === 0 && s0 > 0) return setB0(s0 - 1);
+    if (cur === 2 && s2 > 0) return setB2(s2 - 1);
+    if (cur > 0) go(cur - 1, true);
+  }
+  $('nextBtn').onclick = next; $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  go(0, false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Machines · Flip the Conditional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9ebee; --card:#fff; --ink:#1c2128; --soft:#5d6570; --line:#d3d7dd;
+  --m1:#3a6ea5; --m1s:#d8e4f1; --m2:#c07a2c; --m2s:#f3e2cc; --bad:#d6332f; --steel:#9aa3ae; --hazard:#f2c230;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:
+  repeating-linear-gradient(135deg,rgba(28,33,40,.025) 0 12px,transparent 12px 24px),var(--bg);
+  color:var(--ink);font-family:'Barlow',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'JetBrains Mono',monospace}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:10px 28px;background:var(--ink);color:#fff;border-bottom:5px solid;border-image:repeating-linear-gradient(135deg,var(--hazard) 0 14px,var(--ink) 14px 28px) 5}
+header a{color:#b9c0c9;text-decoration:none;font-weight:600}
+header a:hover{color:#fff}
+.ep{font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b9c0c9;font-size:18px}
+.ep b{color:var(--hazard)}
+.c1{color:var(--m1)} .c2{color:var(--m2)} .cb{color:var(--bad)}
+
+/* ---------- stage ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:12px;padding:0 16px}
+#plant{width:min(47vw,660px);height:auto;display:block;background:var(--card);border-radius:14px;box-shadow:0 14px 34px rgba(28,33,40,.14)}
+#plant text{font-family:'Barlow Condensed',sans-serif}
+.cell{transition:fill .35s,opacity .35s}
+.readout{width:min(47vw,660px);background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;min-height:66px;display:flex;align-items:center;justify-content:center;text-align:center}
+.readout .eq{font-family:'JetBrains Mono',monospace;font-size:clamp(17px,1.8vw,25px);font-weight:700}
+.readout .c1{color:#8db8e6} .readout .c2{color:#f0b46e} .readout .cb{color:#ff7d79}
+
+/* ---------- panel ---------- */
+.panel{position:relative;padding:10px 40px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-family:'Barlow Condensed',sans-serif;font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:var(--m2);font-weight:800;margin-bottom:8px}
+h1.q{font-size:clamp(21px,2.1vw,31px);line-height:1.3;margin:0 0 14px;font-weight:600}
+h2{font-size:clamp(21px,2.1vw,30px);line-height:1.25;margin:0 0 14px;font-weight:700}
+.lead{font-size:clamp(16px,1.4vw,19px);line-height:1.5;color:var(--soft);margin:0 0 12px}
+.lead b{color:var(--ink)}
+.given{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.given>div{background:var(--card);border-radius:10px;padding:10px 14px;border-left:6px solid var(--c)}
+.given .t{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;color:var(--c);letter-spacing:.04em}
+.given .x{font-size:15px;line-height:1.45}
+.given .f{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--soft);margin-top:3px}
+.wantbox{background:var(--ink);color:#fff;border-radius:10px;padding:12px 16px;font-size:clamp(16px,1.45vw,20px);line-height:1.4}
+.wantbox .f{font-family:'JetBrains Mono',monospace;color:var(--hazard)}
+.steps{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}
+.sbtn{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:11px 16px;font-size:clamp(15px,1.4vw,19px);font-weight:600;color:var(--ink);transition:.15s}
+.sbtn .no{flex:none;width:30px;height:30px;border-radius:6px;display:grid;place-items:center;background:var(--bg);font-family:'JetBrains Mono',monospace;font-size:15px}
+.sbtn:hover:not(:disabled){border-color:var(--ink)}
+.sbtn.on{border-color:var(--m2);background:#fbf3e8}
+.sbtn.on .no{background:var(--m2);color:#fff}
+.sbtn:disabled{opacity:.4;cursor:default}
+.note{font-size:clamp(15px,1.35vw,19px);color:var(--soft);line-height:1.5;margin:0;min-height:3em}
+.note b{color:var(--ink)}
+
+/* ---------- chalkboard ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:12px 22px 10px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.2);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+#tree{width:100%;height:auto;display:block}
+#tree text{font-family:'Kalam',cursive;fill:#f3f1e6}
+#tree .br{stroke:#f3f1e6;stroke-width:2.5;fill:none}
+.bl{font-size:clamp(16px,1.5vw,22px);margin:3px 0;white-space:nowrap}
+.k1{color:#9cc2ff} .k2{color:#ffc98a} .kb{color:#ff9a96} .kg{color:#ffd877}
+.bfrac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;font-size:.8em;margin:0 3px;text-align:center}
+.bfrac>span:first-child{border-bottom:2px solid currentColor;padding:0 5px 2px}
+.bfrac>span:last-child{padding:2px 5px 0}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 10px;transform:rotate(-4deg);color:#ffd877}
+.sep{border-top:2px dashed rgba(243,241,230,.3);margin:6px 0}
+.rv{opacity:0;transition:opacity .45s}
+.rv.on{opacity:1}
+.cap{margin-top:10px;font-size:clamp(15px,1.35vw,19px);line-height:1.45;color:var(--soft);min-height:3.2em}
+.cap b{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 22px;font-weight:700;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.dots{display:flex;gap:9px}
+.dotn{width:12px;height:12px;border-radius:3px;background:var(--line);border:none;padding:0}
+.dotn.on{background:var(--m2)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  .ep{display:none}
+  #plant,.readout{width:94vw}
+  .stage{padding:12px 0}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(233,235,238,.96);gap:12px;padding:10px}
+  .given{grid-template-columns:1fr}
+  .bl{white-space:normal}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 4 · <b>Two Machines</b></div>
+    <span></span>
+  </header>
+
+  <div class="stage">
+    <svg id="plant" viewBox="0 0 660 440" aria-label="1,000 bolts from two machines in one bin">
+      <!-- machines -->
+      <g>
+        <rect x="40" y="16" width="190" height="62" rx="8" fill="#3a6ea5"/>
+        <rect x="52" y="28" width="40" height="38" rx="5" fill="#2b557f"/><circle cx="72" cy="47" r="11" fill="none" stroke="#d8e4f1" stroke-width="3"/>
+        <text x="160" y="44" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">MACHINE 1</text>
+        <text x="160" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#d8e4f1">60% of bolts · 2% bad</text>
+        <rect x="290" y="16" width="190" height="62" rx="8" fill="#c07a2c"/>
+        <rect x="302" y="28" width="40" height="38" rx="5" fill="#97601f"/><circle cx="322" cy="47" r="11" fill="none" stroke="#f3e2cc" stroke-width="3"/>
+        <text x="410" y="44" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">MACHINE 2</text>
+        <text x="410" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#f3e2cc">40% of bolts · 5% bad</text>
+        <path d="M135 78 V96 M385 78 V96" stroke="#9aa3ae" stroke-width="6"/>
+      </g>
+      <!-- bin -->
+      <rect x="24" y="100" width="488" height="314" rx="6" fill="#f4f5f7" stroke="#5d6570" stroke-width="3"/>
+      <text x="268" y="432" text-anchor="middle" font-size="16" font-weight="700" fill="#5d6570" id="binLab">ONE BIN · 1,000 BOLTS</text>
+      <g id="cells"></g>
+      <!-- tray -->
+      <g id="tray" opacity="0" style="transition:opacity .5s">
+        <rect x="528" y="100" width="118" height="314" rx="6" fill="#fff4f3" stroke="#d6332f" stroke-width="3" stroke-dasharray="7 5"/>
+        <text x="587" y="94" text-anchor="middle" font-size="16" font-weight="800" fill="#d6332f">INSPECTOR'S TRAY</text>
+        <line x1="534" y1="248" x2="640" y2="248" stroke="#d6332f" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <text x="587" y="240" text-anchor="middle" font-size="17" font-weight="800" fill="#3a6ea5" id="t1">12 from M1</text>
+        <text x="587" y="404" text-anchor="middle" font-size="17" font-weight="800" fill="#c07a2c" id="t2">20 from M2</text>
+      </g>
+      <g id="flyers"></g>
+    </svg>
+    <div class="readout"><span class="eq" id="eq">1,000 bolts in one bin</span></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The problem</div>
+      <h1 class="q">A factory has two machines making bolts. All the bolts go into one bin. An inspector pulls a bolt, and it's <b class="cb">defective</b>. What's the probability it came from <b class="c1">Machine 1</b>?</h1>
+      <div class="given">
+        <div style="--c:var(--m1)"><div class="t">MACHINE 1</div><div class="x">makes <b>60%</b> of the bolts<br><b>2%</b> of its bolts are defective</div><div class="f">P(M1) = 0.6 · P(D | M1) = 0.02</div></div>
+        <div style="--c:var(--m2)"><div class="t">MACHINE 2</div><div class="x">makes the other <b>40%</b><br><b>5%</b> of its bolts are defective</div><div class="f">P(M2) = 0.4 · P(D | M2) = 0.05</div></div>
+      </div>
+      <div class="wantbox">The factory can <b>measure</b> P(D | M1): run Machine 1 for a day and test what it made. The question asks the <b>other direction</b>: <span class="f">P(M1 | D)</span>. The bolt in the inspector's hand has no label.</div>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Run the factory</div>
+      <h2>Imagine 1,000 bolts. Turn every percent into a count.</h2>
+      <div class="steps">
+        <button class="sbtn" id="s1"><span class="no">1</span>Run both machines: 600 bolts and 400 bolts</button>
+        <button class="sbtn" id="s2" disabled><span class="no">2</span>Find the defective bolts</button>
+        <button class="sbtn" id="s3" disabled><span class="no">3</span>The inspector's room: only the defective ones</button>
+      </div>
+      <p class="note" id="note">Click step 1.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">what we have:</div>
+        <div class="bl rv" data-s="1" style="padding-left:1.4em"><span class="k1">P(M1) = 0.6</span> &nbsp;&nbsp; <span class="k1">P(D | M1) = 0.02</span></div>
+        <div class="bl rv" data-s="1" style="padding-left:1.4em"><span class="k2">P(M2) = 0.4</span> &nbsp;&nbsp; <span class="k2">P(D | M2) = 0.05</span></div>
+        <div class="bl rv" data-s="2">what we want: &nbsp;<span class="kg">P(M1 | D)</span></div>
+        <div class="sep rv" data-s="3"></div>
+        <div class="bl rv" data-s="3">the bottom: &nbsp;P(D) = P(D | M1) · P(M1) + P(D | M2) · P(M2)</div>
+        <div class="bl rv" data-s="4" style="padding-left:5.6em">= 0.02 × 0.6 + 0.05 × 0.4</div>
+        <div class="bl rv" data-s="4" style="padding-left:5.6em">= <span class="k1">0.012</span> + <span class="k2">0.020</span> = 0.032</div>
+        <div class="sep rv" data-s="5"></div>
+        <div class="bl rv" data-s="5">Bayes' rule: &nbsp;P(M1 | D) = <span class="bfrac"><span>P(D | M1) · P(M1)</span><span>P(D)</span></span></div>
+        <div class="bl rv" data-s="5" style="padding-left:5.6em">= <span class="bfrac"><span class="k1">0.012</span><span>0.032</span></span> = <span class="bfrac"><span>12</span><span>32</span></span> = <span class="circ">3/8</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dotsNav"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const C = { m1: '#3a6ea5', m1s: '#b9cde3', m2: '#c07a2c', m2s: '#e6c9a5', bad: '#d6332f', empty: '#e4e7eb' };
+
+  // ---------- sound ----------
+  let actx = null;
+  function tone(freq, dur, vol, when, type) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const clank = () => { tone(140, 0.08, 0.05); tone(95, 0.1, 0.04, 0.06); };
+  const alarm = () => { tone(880, 0.12, 0.035, 0, 'sine'); tone(660, 0.12, 0.035, 0.14, 'sine'); };
+  const ding = () => { tone(988, 0.1, 0.04, 0, 'sine'); tone(1319, 0.18, 0.04, 0.1, 'sine'); };
+
+  // ---------- 1,000 bolts in a 40 × 25 bin, mixed ----------
+  const COLS = 40, ROWS = 25, CW = 12, X0 = 30, Y0 = 106;
+  let seed = 3;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const bolts = [];
+  for (let i = 0; i < 600; i++) bolts.push({ m: 1, bad: i < 12 });
+  for (let i = 0; i < 400; i++) bolts.push({ m: 2, bad: i < 20 });
+  for (let i = bolts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bolts[i], bolts[j]] = [bolts[j], bolts[i]]; }
+  bolts.forEach((b, i) => {
+    const r = document.createElementNS(NS, 'rect');
+    b.x = X0 + (i % COLS) * CW; b.y = Y0 + Math.floor(i / COLS) * CW;
+    r.setAttribute('x', b.x); r.setAttribute('y', b.y); r.setAttribute('width', CW - 2); r.setAttribute('height', CW - 2); r.setAttribute('rx', 2);
+    r.setAttribute('class', 'cell'); $('cells').appendChild(r); b.el = r;
+  });
+  const fill = (b, f, o) => { b.el.setAttribute('fill', f); b.el.setAttribute('opacity', o); };
+  const eq = h => $('eq').innerHTML = h;
+  function emptyBin() { bolts.forEach(b => fill(b, C.empty, 1)); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; }
+  function fullBin() { bolts.forEach(b => fill(b, b.m === 1 ? C.m1s : C.m2s, 1)); }
+
+  // ---------- step animations ----------
+  let busy = false;
+  function runMachines(done) {
+    busy = true; emptyBin();
+    const order = bolts.map((b, i) => i);           // fill the bin top to bottom
+    const t0 = performance.now(), dur = 1600;
+    let shown = 0, lastClank = 0;
+    (function f(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), want = Math.floor(k * 1000);
+      while (shown < want) { const b = bolts[order[shown++]]; fill(b, b.m === 1 ? C.m1s : C.m2s, 1); }
+      if (now - lastClank > 110 && k < 1) { lastClank = now; clank(); }
+      eq(`<span class="c1">Machine 1: ${Math.min(600, Math.round(shown * 0.6))}</span> &nbsp; <span class="c2">Machine 2: ${Math.min(400, Math.round(shown * 0.4))}</span>`);
+      if (k < 1) requestAnimationFrame(f); else { busy = false; eq('<span class="c1">600 from Machine 1</span> &nbsp;+&nbsp; <span class="c2">400 from Machine 2</span>'); done && done(); }
+    })(t0);
+  }
+  function markBad() {
+    fullBin();
+    bolts.forEach(b => { if (b.bad) { fill(b, C.bad, 1); b.el.setAttribute('stroke', b.m === 1 ? C.m1 : C.m2); b.el.setAttribute('stroke-width', 2.5); } });
+    alarm();
+    eq('<span class="c1">600 × 0.02 = 12</span> &nbsp; <span class="c2">400 × 0.05 = 20</span> &nbsp; <span class="cb">defective</span>');
+  }
+  function toTray() {
+    busy = true;
+    bolts.forEach(b => fill(b, b.bad ? C.bad : (b.m === 1 ? C.m1s : C.m2s), b.bad ? 1 : .18));
+    $('tray').setAttribute('opacity', 1);
+    const bad = bolts.filter(b => b.bad);
+    let i1 = 0, i2 = 0;
+    const fl = $('flyers'); fl.innerHTML = '';
+    const ups = bad.map(b => {
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('width', 16); r.setAttribute('height', 16); r.setAttribute('rx', 3);
+      r.setAttribute('fill', C.bad); r.setAttribute('stroke', b.m === 1 ? C.m1 : C.m2); r.setAttribute('stroke-width', 3);
+      fl.appendChild(r);
+      let tx, ty;
+      if (b.m === 1) { tx = 538 + (i1 % 4) * 26; ty = 112 + Math.floor(i1 / 4) * 26; i1++; }
+      else { tx = 538 + (i2 % 4) * 26; ty = 258 + Math.floor(i2 / 4) * 26; i2++; }
+      b.el.setAttribute('opacity', .1);
+      return { r, x0: b.x - 3, y0: b.y - 3, tx, ty };
+    });
+    const t0 = performance.now(), dur = 1100;
+    (function f(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+      ups.forEach((u, j) => {
+        const kk = Math.max(0, Math.min(1, e * 1.25 - j * 0.008));
+        u.r.setAttribute('x', u.x0 + (u.tx - u.x0) * kk); u.r.setAttribute('y', u.y0 + (u.ty - u.y0) * kk);
+      });
+      if (k < 1) requestAnimationFrame(f); else { ups.forEach(u => { u.r.setAttribute('x', u.tx); u.r.setAttribute('y', u.ty); }); busy = false; ding(); }
+    })(t0);
+    eq('P(M1 | D) = <span class="c1">12</span> / <span class="cb">32</span> = 3/8');
+  }
+
+  const NOTES = {
+    1: '600 bolts from Machine 1 (60%) and 400 from Machine 2 (40%), all mixed together in one bin. Once a bolt is in the bin, you can\'t tell which machine made it.',
+    2: 'Machine 1: 2% of 600 is <b class="c1">12</b>. Machine 2: 5% of 400 is <b class="c2">20</b>. That\'s 32 defective bolts in all. (Their outline shows which machine made them, which the inspector can\'t see.)',
+    3: 'We\'re told the bolt is defective, so <b>the room shrinks to the 32 defective bolts</b>. Of those, 12 came from Machine 1: P(M1 | D) = 12/32 = <b>3/8</b>. Machine 1 makes most of the bolts, but most of the <b>bad</b> ones come from Machine 2.'
+  };
+  function stepUI(n) {
+    ['s1', 's2', 's3'].forEach((id, i) => { $(id).classList.toggle('on', i < n); $(id).disabled = i > n; });
+    $('note').innerHTML = n ? NOTES[n] : 'Click step 1.';
+  }
+  $('s1').onclick = () => { if (busy) return; stepUI(1); runMachines(); };
+  $('s2').onclick = () => { if (busy) return; stepUI(2); markBad(); };
+  $('s3').onclick = () => { if (busy) return; stepUI(3); toTray(); };
+
+  // ---------- board ----------
+  const MAX = 5;
+  const CAPS = [
+    "On paper: write down what you're given, find the bottom of Bayes' rule, then use the rule. Click <b>Next</b> for each step.",
+    "<b>Step 1 · Write down what you have.</b> The share of bolts from each machine, and each machine's defect rate. The defect rates are conditionals: P(D | M1) is \"defective, given Machine 1.\"",
+    "<b>Step 2 · Name what you want.</b> The other direction: Machine 1, <b>given</b> the bolt is defective.",
+    "<b>Step 3 · The bottom of Bayes' rule</b> is P(D), every way a bolt can turn out defective: from Machine 1, or from Machine 2.",
+    "<b>Step 4 · Plug in.</b> 0.012 + 0.020 = 0.032, so 3.2% of all bolts are defective. (In the bin, that's 12 + 20 = 32 bolts out of 1,000.)",
+    "<b>Step 5 · Bayes' rule.</b> The top is Machine 1's piece of the bottom: 0.012 out of 0.032, which is 12/32 = <b>3/8</b>. Machine 1 makes most of the bolts, but most of the <b>bad</b> ones come from Machine 2."
+  ];
+  let bs = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  function setBoard(s) {
+    bs = s; rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s)); $('cap').innerHTML = CAPS[s];
+    if (s <= 2) { fullBin(); bolts.forEach(b => b.el.removeAttribute('stroke')); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; eq(s === 2 ? 'P(M1 | D) = ?' : '<span class="c1">P(M1) = 0.6</span> · <span class="c2">P(M2) = 0.4</span>'); }
+    if (s === 3 || s === 4) { markBad(); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; if (s === 4) eq('P(D) = <span class="c1">0.012</span> + <span class="c2">0.020</span> = <span class="cb">0.032</span>'); }
+    if (s >= 5) { if (!$('flyers').children.length) toTray(); eq('P(M1 | D) = <span class="c1">0.012</span> / <span class="cb">0.032</span> = 3/8'); }
+    updateNav();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button'); d.className = 'dotn'; d.setAttribute('aria-label', 'Part ' + (i + 1));
+    d.onclick = () => go(i, false); $('dotsNav').appendChild(d);
+  });
+  function go(i, fromBack) {
+    if (busy) return;
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dotsNav').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    bolts.forEach(b => b.el.removeAttribute('stroke'));
+    if (i === 0) { fullBin(); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; eq('1,000 bolts in one bin'); }
+    if (i === 1) { emptyBin(); stepUI(0); eq('the bin is empty'); }
+    if (i === 2) { $('flyers').innerHTML = ''; setBoard(fromBack ? MAX : 0); }
+    updateNav();
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === 2 && bs === MAX;
+    $('nextBtn').textContent = cur === 2 && bs < MAX ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (busy) return;
+    if (cur === 2 && bs < MAX) return setBoard(bs + 1);
+    if (cur < scenes.length - 1) go(cur + 1, false);
+  }
+  function back() {
+    if (busy) return;
+    if (cur === 2 && bs > 0) return setBoard(bs - 1);
+    if (cur > 0) go(cur - 1, true);
+  }
+  $('nextBtn').onclick = next; $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  go(0, false);
+})();
+</script>
+</body>
+</html>

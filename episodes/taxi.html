@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Witness and the Taxi · Flip the Conditional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0d1220; --night2:#151c2f; --card:#1b2338; --ink:#e9edf6; --soft:#98a2bb; --line:#2c3652;
+  --green:#22c55e; --greenS:#1b4d32; --blue:#4f8cff; --blueS:#1d335f; --neon:#ffd23f; --siren:#ff4d6d;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 30% 20%,#1c2742 0%,var(--night) 65%);color:var(--ink);font-family:'Source Sans 3',system-ui,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;
+  background:repeating-linear-gradient(100deg,transparent 0 22px,rgba(160,190,255,.35) 22px 23px,transparent 23px 60px);
+  animation:rain .6s linear infinite}
+@keyframes rain{from{background-position:0 0}to{background-position:-30px 120px}}
+button{font:inherit;cursor:pointer}
+.app{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-size:18px}
+.ep b{color:var(--neon);text-shadow:0 0 12px rgba(255,210,63,.5)}
+.cg{color:var(--green)} .cbl{color:var(--blue)} .cn{color:var(--neon)}
+
+/* ---------- stage ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:12px;padding:0 16px}
+#street{width:min(47vw,660px);height:auto;display:block;background:#0a0f1b;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 18px 40px rgba(0,0,0,.5)}
+#street text{font-family:'Oswald',sans-serif}
+.car{transition:opacity .4s}
+.readout{width:min(47vw,660px);background:var(--card);border-radius:12px;padding:12px 18px;min-height:66px;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 0 1px var(--line)}
+.readout .eq{font-family:'JetBrains Mono',monospace;font-size:clamp(17px,1.8vw,25px);font-weight:700}
+
+/* ---------- panel ---------- */
+.panel{position:relative;padding:10px 40px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-family:'Oswald',sans-serif;font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:var(--siren);font-weight:600;margin-bottom:8px}
+h1.q{font-size:clamp(20px,2vw,29px);line-height:1.32;margin:0 0 14px;font-weight:600}
+h2{font-size:clamp(21px,2.1vw,30px);line-height:1.25;margin:0 0 14px;font-weight:700}
+.given{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.given>div{background:var(--card);border-radius:10px;padding:10px 14px;border-left:6px solid var(--c);box-shadow:0 0 0 1px var(--line)}
+.given .t{font-family:'Oswald',sans-serif;font-weight:600;font-size:18px;color:var(--c);letter-spacing:.06em}
+.given .x{font-size:15px;line-height:1.45}
+.given .f{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--soft);margin-top:3px}
+.wantbox{background:#000;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:clamp(16px,1.45vw,20px);line-height:1.4}
+.wantbox .f{font-family:'JetBrains Mono',monospace;color:var(--neon)}
+.steps{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}
+.sbtn{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:11px 16px;font-size:clamp(15px,1.4vw,19px);font-weight:600;color:var(--ink);transition:.15s}
+.sbtn .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--night2);font-family:'JetBrains Mono',monospace;font-size:15px}
+.sbtn:hover:not(:disabled){border-color:var(--neon)}
+.sbtn.on{border-color:var(--neon);background:#2a2a1c}
+.sbtn.on .no{background:var(--neon);color:#1a1400}
+.sbtn:disabled{opacity:.4;cursor:default}
+.note{font-size:clamp(15px,1.35vw,19px);color:var(--soft);line-height:1.5;margin:0;min-height:3em}
+.note b{color:var(--ink)}
+
+/* ---------- chalkboard ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:12px 22px 10px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.4);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.bl{font-size:clamp(16px,1.5vw,22px);margin:3px 0;white-space:nowrap}
+.kgr{color:#8fe3a8} .kbl{color:#9cc2ff} .kg{color:#ffd877}
+.bfrac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;font-size:.8em;margin:0 3px;text-align:center}
+.bfrac>span:first-child{border-bottom:2px solid currentColor;padding:0 5px 2px}
+.bfrac>span:last-child{padding:2px 5px 0}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 10px;transform:rotate(-4deg);color:#ffd877}
+.sep{border-top:2px dashed rgba(243,241,230,.3);margin:6px 0}
+.rv{opacity:0;transition:opacity .45s}
+.rv.on{opacity:1}
+.cap{margin-top:10px;font-size:clamp(15px,1.35vw,19px);line-height:1.45;color:var(--soft);min-height:3.2em}
+.cap b{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:700;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--neon);border-color:var(--neon);color:#1a1400}
+.dots{display:flex;gap:9px}
+.dotn{width:10px;height:10px;border-radius:50%;background:var(--line);border:none;padding:0}
+.dotn.on{background:var(--neon)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  .ep{display:none}
+  #street,.readout{width:94vw}
+  .stage{padding:12px 0}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(13,18,32,.96);gap:12px;padding:10px}
+  .given{grid-template-columns:1fr}
+  .bl{white-space:normal}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 7 · <b>The Witness and the Taxi</b></div>
+    <span></span>
+  </header>
+
+  <div class="stage">
+    <svg id="street" viewBox="0 0 660 440" aria-label="100 taxis in the city: 85 green, 15 blue">
+      <defs>
+        <linearGradient id="lamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,210,63,.22)"/><stop offset="1" stop-color="rgba(255,210,63,0)"/></linearGradient>
+      </defs>
+      <!-- street -->
+      <rect x="14" y="40" width="478" height="380" rx="8" fill="#121828"/>
+      <g stroke="rgba(255,255,255,.08)" stroke-width="2" stroke-dasharray="14 12">
+        <line x1="20" y1="78" x2="486" y2="78"/><line x1="20" y1="116" x2="486" y2="116"/><line x1="20" y1="154" x2="486" y2="154"/>
+        <line x1="20" y1="192" x2="486" y2="192"/><line x1="20" y1="230" x2="486" y2="230"/><line x1="20" y1="268" x2="486" y2="268"/>
+        <line x1="20" y1="306" x2="486" y2="306"/><line x1="20" y1="344" x2="486" y2="344"/><line x1="20" y1="382" x2="486" y2="382"/>
+      </g>
+      <polygon points="60,40 30,420 160,420 100,40" fill="url(#lamp)"/>
+      <polygon points="330,40 300,420 430,420 370,40" fill="url(#lamp)"/>
+      <text x="253" y="28" text-anchor="middle" font-size="17" font-weight="600" fill="#98a2bb" letter-spacing="2" id="cityLab">100 TAXIS IN THE CITY</text>
+      <g id="cars"></g>
+      <!-- the witness's calls -->
+      <g id="tray" opacity="0" style="transition:opacity .5s">
+        <rect x="506" y="40" width="142" height="380" rx="8" fill="#1a1626" stroke="#ffd23f" stroke-width="2.5" stroke-dasharray="7 5"/>
+        <text x="577" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#ffd23f" letter-spacing="1">"IT WAS BLUE!" · 29</text>
+        <line x1="512" y1="174" x2="642" y2="174" stroke="#ffd23f" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <text x="577" y="167" text-anchor="middle" font-size="16" font-weight="700" fill="#4f8cff">12 really blue</text>
+        <text x="577" y="410" text-anchor="middle" font-size="16" font-weight="700" fill="#22c55e">17 really green</text>
+      </g>
+      <g id="flyers"></g>
+    </svg>
+    <div class="readout"><span class="eq" id="eq">100 taxis</span></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The problem · hit and run</div>
+      <h1 class="q">A taxi hits a car at night and drives off. A witness says the taxi was <b class="cbl">Blue</b>. What's the probability it really was Blue?</h1>
+      <div class="given">
+        <div style="--c:var(--green)"><div class="t">THE CITY'S TAXIS</div><div class="x"><b class="cg">85%</b> are Green<br><b class="cbl">15%</b> are Blue</div><div class="f">P(Green) = 0.85 · P(Blue) = 0.15</div></div>
+        <div style="--c:var(--neon)"><div class="t">THE WITNESS</div><div class="x">tested at night: names the color<br><b>correctly 80%</b>, <b>wrong 20%</b></div><div class="f">P(says Blue | Blue) = 0.8<br>P(says Blue | Green) = 0.2</div></div>
+      </div>
+      <div class="wantbox">The police <b>measured</b> how often the witness is right about each color. The jury wants the other direction: <span class="f">P(Blue | says Blue)</span>.</div>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Picture 100 taxis</div>
+      <h2>Imagine every taxi in town passing the witness at night. Turn each percent into a count.</h2>
+      <div class="steps">
+        <button class="sbtn" id="s1"><span class="no">1</span>The city's taxis: 85 green, 15 blue</button>
+        <button class="sbtn" id="s2" disabled><span class="no">2</span>Which ones would the witness call "Blue"?</button>
+        <button class="sbtn" id="s3" disabled><span class="no">3</span>The jury's room: only the "Blue" calls</button>
+      </div>
+      <p class="note" id="note">Click step 1.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">let W = "the witness says Blue." &nbsp;What we have:</div>
+        <div class="bl rv" data-s="1" style="padding-left:1.4em"><span class="kbl">P(Blue) = 0.15</span> &nbsp;&nbsp; <span class="kbl">P(W | Blue) = 0.8</span></div>
+        <div class="bl rv" data-s="1" style="padding-left:1.4em"><span class="kgr">P(Green) = 0.85</span> &nbsp; <span class="kgr">P(W | Green) = 0.2</span></div>
+        <div class="bl rv" data-s="2">what we want: &nbsp;<span class="kg">P(Blue | W)</span></div>
+        <div class="sep rv" data-s="3"></div>
+        <div class="bl rv" data-s="3">the bottom: &nbsp;P(W) = P(W | Blue) · P(Blue)</div>
+        <div class="bl rv" data-s="3" style="padding-left:7.2em">+ P(W | Green) · P(Green)</div>
+        <div class="bl rv" data-s="4" style="padding-left:5.6em">= 0.8 × 0.15 + 0.2 × 0.85</div>
+        <div class="bl rv" data-s="4" style="padding-left:5.6em">= <span class="kbl">0.12</span> + <span class="kgr">0.17</span> = 0.29</div>
+        <div class="sep rv" data-s="5"></div>
+        <div class="bl rv" data-s="5">Bayes' rule: &nbsp;P(Blue | W) = <span class="bfrac"><span>P(W | Blue) · P(Blue)</span><span>P(W)</span></span></div>
+        <div class="bl rv" data-s="5" style="padding-left:6.2em">= <span class="bfrac"><span class="kbl">0.12</span><span>0.29</span></span> = <span class="bfrac"><span>12</span><span>29</span></span> ≈ <span class="circ">0.41</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dotsNav"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const C = { g: '#22c55e', b: '#4f8cff', gD: '#1b4d32', bD: '#1d335f', off: '#2a3147', neon: '#ffd23f' };
+
+  // ---------- sound ----------
+  let actx = null;
+  function tone(freq, dur, vol, when, type) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const engine = () => { for (let i = 0; i < 5; i++) tone(70 + i * 6, 0.12, 0.03, i * 0.09, 'sawtooth'); };
+  const say = () => { tone(740, 0.08, 0.04); tone(988, 0.12, 0.04, 0.08); };
+  const ding = () => { tone(988, 0.1, 0.04); tone(1319, 0.18, 0.04, 0.1); };
+
+  // ---------- 100 taxis: 10 lanes × 10 ----------
+  let seed = 5;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const cars = [];
+  for (let i = 0; i < 15; i++) cars.push({ blue: true, says: i < 12 });   // 80% of 15 = 12 called Blue
+  for (let i = 0; i < 85; i++) cars.push({ blue: false, says: i < 17 });  // 20% of 85 = 17 called Blue
+  for (let i = cars.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cars[i], cars[j]] = [cars[j], cars[i]]; }
+  function carShape(g) {
+    // body, cabin, roof sign, wheels; body/cabin filled later
+    g.innerHTML = '<rect class="body" x="0" y="6" width="36" height="14" rx="4"/>' +
+      '<rect class="cab" x="8" y="0" width="18" height="10" rx="3"/>' +
+      '<rect x="14" y="-4" width="6" height="4" rx="1" fill="#ffd23f" class="sign"/>' +
+      '<circle cx="8" cy="21" r="3.5" fill="#05070c"/><circle cx="28" cy="21" r="3.5" fill="#05070c"/>' +
+      '<rect class="ring" x="-4" y="-7" width="44" height="33" rx="7" fill="none" stroke="#ffd23f" stroke-width="2.5" opacity="0"/>';
+  }
+  cars.forEach((c, i) => {
+    const g = document.createElementNS(NS, 'g'); carShape(g); g.setAttribute('class', 'car');
+    c.x = 24 + (i % 10) * 46; c.y = 50 + Math.floor(i / 10) * 38;
+    g.setAttribute('transform', `translate(${c.x},${c.y})`);
+    $('cars').appendChild(g); c.el = g;
+  });
+  function paintCar(c, col, op, ring) {
+    c.el.querySelector('.body').setAttribute('fill', col);
+    c.el.querySelector('.cab').setAttribute('fill', col === C.off ? '#1d2336' : 'rgba(10,15,27,.55)');
+    c.el.querySelector('.ring').setAttribute('opacity', ring ? 1 : 0);
+    c.el.style.opacity = op;
+  }
+  const eq = h => $('eq').innerHTML = h;
+  function darkStreet() { cars.forEach(c => paintCar(c, C.off, 1, false)); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; }
+  function colored() { cars.forEach(c => paintCar(c, c.blue ? C.b : C.g, 1, false)); }
+  function calls() { cars.forEach(c => paintCar(c, c.blue ? C.b : C.g, c.says ? 1 : .55, c.says)); }
+
+  // ---------- steps ----------
+  let busy = false;
+  function lightUp(done) {
+    busy = true; darkStreet(); engine();
+    const t0 = performance.now(), dur = 1200; let shown = 0;
+    (function f(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), want = Math.floor(k * 100);
+      while (shown < want) { const c = cars[shown++]; paintCar(c, c.blue ? C.b : C.g, 1, false); }
+      if (k < 1) requestAnimationFrame(f);
+      else { busy = false; eq('<span class="cg">85 Green</span> &nbsp;+&nbsp; <span class="cbl">15 Blue</span>'); done && done(); }
+    })(t0);
+  }
+  function markCalls() {
+    calls(); say();
+    eq('"Blue" calls: <span class="cbl">12</span> + <span class="cg">17</span> = <span class="cn">29</span>');
+  }
+  function toTray() {
+    busy = true;
+    cars.forEach(c => paintCar(c, c.blue ? C.b : C.g, c.says ? .12 : .12, false));
+    $('tray').setAttribute('opacity', 1);
+    const fl = $('flyers'); fl.innerHTML = '';
+    let ib = 0, ig = 0;
+    const movers = cars.filter(c => c.says).map(c => {
+      const g = document.createElementNS(NS, 'g'); carShape(g); fl.appendChild(g);
+      g.querySelector('.body').setAttribute('fill', c.blue ? C.b : C.g);
+      g.querySelector('.cab').setAttribute('fill', 'rgba(10,15,27,.55)');
+      let tx, ty;
+      if (c.blue) { tx = 516 + (ib % 3) * 44; ty = 50 + Math.floor(ib / 3) * 24; ib++; }
+      else { tx = 516 + (ig % 3) * 44; ty = 188 + Math.floor(ig / 3) * 33; ig++; }
+      return { g, x0: c.x, y0: c.y, tx, ty, s: 0.85 };
+    });
+    const t0 = performance.now(), dur = 1200;
+    (function f(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+      movers.forEach((m, j) => {
+        const kk = Math.max(0, Math.min(1, e * 1.25 - j * 0.008));
+        const x = m.x0 + (m.tx - m.x0) * kk, y = m.y0 + (m.ty - m.y0) * kk, sc = 1 + (m.s - 1) * kk;
+        m.g.setAttribute('transform', `translate(${x},${y}) scale(${sc})`);
+      });
+      if (k < 1) requestAnimationFrame(f);
+      else { movers.forEach(m => m.g.setAttribute('transform', `translate(${m.tx},${m.ty}) scale(${m.s})`)); busy = false; ding(); }
+    })(t0);
+    eq('P(Blue | says Blue) = <span class="cbl">12</span> / <span class="cn">29</span> ≈ 0.41');
+  }
+
+  const NOTES = {
+    1: 'Of 100 taxis, <b class="cg">85 are Green</b> and <b class="cbl">15 are Blue</b>. Green taxis outnumber Blue ones almost 6 to 1.',
+    2: 'The witness gets 80% right, so of the 15 Blue taxis they\'d call <b class="cbl">12</b> "Blue." But they get 20% wrong, so of the 85 Green taxis they\'d call <b class="cg">17</b> "Blue" too. That\'s <b class="cn">29</b> "Blue" calls in all (yellow outlines).',
+    3: 'We only know the witness said "Blue," so <b>the room shrinks to those 29 calls</b>. Just 12 of them were really Blue: 12/29 ≈ <b>41%</b>. The witness is 80% reliable, yet the taxi is still <b>more likely Green</b>, because there are so many more Green taxis to mistake.'
+  };
+  function stepUI(n) {
+    ['s1', 's2', 's3'].forEach((id, i) => { $(id).classList.toggle('on', i < n); $(id).disabled = i > n; });
+    $('note').innerHTML = n ? NOTES[n] : 'Click step 1.';
+  }
+  $('s1').onclick = () => { if (busy) return; stepUI(1); lightUp(); };
+  $('s2').onclick = () => { if (busy) return; stepUI(2); markCalls(); };
+  $('s3').onclick = () => { if (busy) return; stepUI(3); toTray(); };
+
+  // ---------- board ----------
+  const MAX = 5;
+  const CAPS = [
+    "On paper: write down what you're given, find the bottom of Bayes' rule, then use the rule. Click <b>Next</b> for each step.",
+    "<b>Step 1 · Write down what you have.</b> Name the event first: W means \"the witness says Blue.\" The city's mix of taxis, and how often the witness says Blue for each color. The 0.2 is the witness's mistake rate on Green taxis.",
+    "<b>Step 2 · Name what you want.</b> The other direction: the taxi was Blue, <b>given</b> the witness said Blue.",
+    "<b>Step 3 · The bottom of Bayes' rule</b> is P(W): every way the witness can end up saying Blue. Either it was Blue and they got it right, or it was Green and they got it wrong.",
+    "<b>Step 4 · Plug in.</b> 0.12 + 0.17 = 0.29. The wrong calls (0.17) outnumber the right ones (0.12)! (On the street, that's 12 + 17 = 29 \"Blue\" calls out of 100 taxis.)",
+    "<b>Step 5 · Bayes' rule.</b> The top is the really-Blue piece of the bottom: 0.12 out of 0.29 = 12/29 ≈ <b>0.41</b>. Even with an 80%-reliable witness, the taxi is more likely Green, because Green taxis are so common."
+  ];
+  let bs = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  function setBoard(s) {
+    bs = s; rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s)); $('cap').innerHTML = CAPS[s];
+    if (s <= 2) { colored(); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; eq(s === 2 ? 'P(Blue | W) = ?' : '<span class="cbl">P(Blue) = 0.15</span> · <span class="cg">P(Green) = 0.85</span>'); }
+    if (s === 3 || s === 4) { calls(); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; eq(s === 4 ? 'P(W) = <span class="cbl">0.12</span> + <span class="cg">0.17</span> = <span class="cn">0.29</span>' : 'P(W) = ?'); }
+    if (s >= 5) { if (!$('flyers').children.length) toTray(); eq('P(Blue | W) = <span class="cbl">0.12</span> / <span class="cn">0.29</span> = 12/29 ≈ 0.41'); }
+    updateNav();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button'); d.className = 'dotn'; d.setAttribute('aria-label', 'Part ' + (i + 1));
+    d.onclick = () => go(i, false); $('dotsNav').appendChild(d);
+  });
+  function go(i, fromBack) {
+    if (busy) return;
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dotsNav').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i === 0) { colored(); $('tray').setAttribute('opacity', 0); $('flyers').innerHTML = ''; eq('100 taxis: <span class="cg">85 Green</span>, <span class="cbl">15 Blue</span>'); }
+    if (i === 1) { darkStreet(); stepUI(0); eq('100 taxis, colors unknown'); }
+    if (i === 2) { $('flyers').innerHTML = ''; setBoard(fromBack ? MAX : 0); }
+    updateNav();
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === 2 && bs === MAX;
+    $('nextBtn').textContent = cur === 2 && bs < MAX ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (busy) return;
+    if (cur === 2 && bs < MAX) return setBoard(bs + 1);
+    if (cur < scenes.length - 1) go(cur + 1, false);
+  }
+  function back() {
+    if (busy) return;
+    if (cur === 2 && bs > 0) return setBoard(bs - 1);
+    if (cur > 0) go(cur - 1, true);
+  }
+  $('nextBtn').onclick = next; $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  go(0, false);
+})();
+</script>
+</body>
+</html>

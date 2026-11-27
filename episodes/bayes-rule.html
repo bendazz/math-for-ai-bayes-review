@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayes' Rule · Flip the Conditional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f1efe9; --card:#fff; --ink:#1f2333; --soft:#646a80; --line:#e0ddd4;
+  --a:#3b82f6; --b:#f97362; --ab:#8b5cf6; --ac:#f59e0b; --gold:#d69a00;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Outfit',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',monospace}
+.app{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;height:100vh}
+.app.solo .stage{display:none}
+.app.solo .panel{grid-column:1/-1;justify-content:center;padding:10px 28px}
+.app.solo .scene{max-width:1000px}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-weight:700;color:var(--soft);font-size:15px}
+.ep b{color:var(--ab)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:6px 14px;font-size:14px}
+.ghost:hover{color:var(--ink);border-color:var(--soft)}
+
+/* ---------- stage: what we measured + the bar ---------- */
+.stage{display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-height:0;gap:12px;padding:0 10px 0 28px}
+.meas{display:grid;gap:8px}
+.mcard{background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;transition:box-shadow .3s,transform .3s}
+.mcard .t{font-size:14px;color:var(--soft);line-height:1.35}
+.mcard .t b{color:var(--ink)}
+.mcard .v{grid-row:span 2;font-family:'IBM Plex Mono',monospace;font-size:clamp(18px,1.8vw,26px);font-weight:600}
+.mcard .f{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--soft)}
+.mcard.hot{box-shadow:0 0 0 3px var(--c);transform:translateX(4px)}
+.want{background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.want .t{font-size:14px;color:#c9cde0}
+.want .v{font-family:'IBM Plex Mono',monospace;font-size:clamp(20px,2vw,28px);font-weight:600}
+.barbox{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 0 0 1px var(--line)}
+.barbox .h{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-weight:800;margin-bottom:8px}
+.bar{display:flex;height:54px;border-radius:10px;overflow:hidden;background:#efede7}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:16px;width:0;transition:width .8s ease;white-space:nowrap;overflow:hidden}
+.bar .p1{background:var(--ab)} .bar .p2{background:var(--ac)}
+.keys{display:flex;gap:16px;font-size:13px;color:var(--soft);margin-top:6px;flex-wrap:wrap}
+.keys span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.share{margin-top:10px;font-size:clamp(15px,1.35vw,18px);color:var(--soft);line-height:1.45;min-height:2.9em}
+.share b{color:var(--ink)}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 40px 10px 18px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ab);font-weight:800;margin-bottom:10px}
+
+/* ---------- chalkboard ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:16px 26px 14px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.2);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.bl{font-size:clamp(18px,1.7vw,25px);margin:6px 0;white-space:nowrap}
+.app.solo .bl{font-size:clamp(19px,1.85vw,27px)}
+.ind{padding-left:1.6em}
+.bl .aside{font-size:.62em;color:rgba(243,241,230,.75);margin-left:10px}
+.ka{color:#9cc2ff} .kb{color:#ffab9f} .kab{color:#c9b2ff} .kac{color:#ffc56b} .kg{color:#ffd877}
+.sep{border-top:2px dashed rgba(243,241,230,.3);margin:10px 0}
+.box{display:inline-block;border:2.5px solid #ffd877;border-radius:8px;padding:2px 12px;color:#ffd877}
+.bfrac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;font-size:.82em;margin:0 4px;text-align:center}
+.bfrac>span:first-child{border-bottom:2px solid currentColor;padding:0 6px 3px}
+.bfrac>span:last-child{padding:3px 6px 0}
+.under{border-bottom:3px solid #c9b2ff;padding-bottom:1px}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 12px;transform:rotate(-4deg);color:#ffd877}
+.rv{opacity:0;transform:translateY(5px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.cap{margin-top:12px;font-size:clamp(15px,1.35vw,19px);line-height:1.45;color:var(--soft);min-height:3.2em}
+.cap b{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:700;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.dots{display:flex;gap:9px}
+.dotn{width:10px;height:10px;border-radius:50%;background:var(--line);border:none;padding:0}
+.dotn.on{background:var(--ab);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:10px 16px}
+  .ep{display:none}
+  .stage{padding:12px 18px}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(241,239,233,.96);gap:12px;padding:10px}
+  .bl{white-space:normal}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app solo" id="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 3 · <b>Bayes' Rule</b></div>
+    <span></span>
+  </header>
+
+  <div class="stage">
+    <div class="meas">
+      <div class="mcard" id="m1" style="--c:var(--ab)"><div class="t"><b>Look in the spam folder.</b> How many spam emails say "FREE"?</div><div class="v" style="color:var(--ab)">0.8</div><div class="f">P(B | A) = P(FREE | spam)</div></div>
+      <div class="mcard" id="m2" style="--c:var(--a)"><div class="t"><b>Count the spam.</b> What share of all mail is spam?</div><div class="v" style="color:var(--a)">0.2</div><div class="f">P(A) = P(spam)</div></div>
+      <div class="mcard" id="m3" style="--c:var(--ac)"><div class="t"><b>Look in the inbox.</b> How many real emails say "FREE"?</div><div class="v" style="color:var(--ac)">0.3</div><div class="f">P(B | Aᶜ) = P(FREE | not spam)</div></div>
+      <div class="mcard" id="m4" style="--c:var(--ac)"><div class="t"><b>The rest of the mail</b> is real.</div><div class="v" style="color:var(--ac)">0.8</div><div class="f">P(Aᶜ) = 1 − 0.2</div></div>
+    </div>
+    <div class="want"><span class="t">What we want: an email says "FREE." Is it spam?</span><span class="v" id="wantV">P(A | B) = ?</span></div>
+    <div class="barbox">
+      <div class="h">The bottom of the fraction: every way an email can say "FREE"</div>
+      <div class="bar"><div class="p1" id="bp1">0.16</div><div class="p2" id="bp2">0.24</div></div>
+      <div class="keys"><span style="--c:var(--ab)">spam that says FREE: P(B | A)·P(A)</span><span style="--c:var(--ac)">real mail that says FREE: P(B | Aᶜ)·P(Aᶜ)</span></div>
+      <div class="share" id="share"></div>
+    </div>
+  </div>
+
+  <main class="panel">
+    <!-- 0: derivation -->
+    <section class="scene">
+      <div class="kicker">Part 1 · Deriving Bayes' rule</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">from Episode 2, two ways to write P(AB):</div>
+        <div class="bl rv ind" data-s="1">P(AB) = P(A | B) · P(B) &nbsp;&nbsp;and&nbsp;&nbsp; P(AB) = P(B | A) · P(A)</div>
+        <div class="bl rv" data-s="2">both equal P(AB), so: &nbsp;P(A | B) · P(B) = P(B | A) · P(A)</div>
+        <div class="bl rv" data-s="3">divide both sides by P(B): &nbsp;<span class="box"><span class="kab">P(A | B)</span> = <span class="bfrac"><span>P(B | A) · P(A)</span><span>P(B)</span></span></span> <span class="aside">Bayes' rule</span></div>
+        <div class="sep rv" data-s="4"></div>
+        <div class="bl rv" data-s="4">the bottom (Episode 2, with A and B swapped):</div>
+        <div class="bl rv ind" data-s="4">P(B) = P(B | A) · P(A) + P(B | Aᶜ) · P(Aᶜ)</div>
+        <div class="bl rv" data-s="5">substitute: &nbsp;<span class="box"><span class="kab">P(A | B)</span> = <span class="bfrac"><span class="under">P(B | A) · P(A)</span><span><span class="under">P(B | A) · P(A)</span> + <span class="kac">P(B | Aᶜ) · P(Aᶜ)</span></span></span></span></div>
+        <div class="bl rv" data-s="6"><span class="kg">the top is one piece of the bottom → P(A | B) is its share</span></div>
+      </div>
+      <div class="cap" id="cap0"></div>
+    </section>
+
+    <!-- 1: plug in -->
+    <section class="scene">
+      <div class="kicker">Part 2 · Using it on numbers you can measure</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">top: &nbsp;P(B | A) · P(A) = 0.8 × 0.2 = <span class="kab">0.16</span></div>
+        <div class="bl rv" data-s="2">other piece: &nbsp;P(B | Aᶜ) · P(Aᶜ) = 0.3 × 0.8 = <span class="kac">0.24</span></div>
+        <div class="bl rv" data-s="3">bottom: &nbsp;P(B) = 0.16 + 0.24 = 0.40</div>
+        <div class="bl rv" data-s="4" style="margin-top:10px">P(A | B) = <span class="bfrac"><span>0.16</span><span>0.40</span></span> = <span class="circ">0.4</span> <span class="aside">matches 16/40 from Episode 1 ✓</span></div>
+      </div>
+      <div class="cap" id="cap1"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dotsNav"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  const CAPS0 = [
+    "Everything we need is already on the table from Episodes 1 and 2. Click <b>Next</b> for each step.",
+    "<b>Step 1.</b> Episode 2 gave two ways to write the chance of both: one starts from B, the other starts from A.",
+    "<b>Step 2.</b> They're the same number, so set them equal to each other.",
+    "<b>Step 3.</b> Divide by P(B) to get P(A | B) by itself. This is <b>Bayes' rule</b>: it turns P(B | A) into P(A | B). It flips the conditional.",
+    "<b>Step 4.</b> P(B) on the bottom is often unknown. Episode 2 split A into its B and Bᶜ pieces. Do the same to B, with the letters swapped: B happens with A, or with Aᶜ.",
+    "<b>Step 5.</b> Put that in for P(B). Notice the top of the fraction appears again on the bottom (underlined).",
+    "<b>Step 6 · How to read it.</b> The bottom lists every way B can happen: along with A, or along with Aᶜ. P(A | B) is the share that came along with A."
+  ];
+  const CAPS1 = [
+    "The left side lists four numbers a spam-filter builder can actually measure. None of them is the one we want. Click <b>Next</b> for each step.",
+    "<b>Step 1 · The top.</b> The spam that says FREE: P(FREE | spam) × P(spam) = 0.8 × 0.2.",
+    "<b>Step 2 · The other piece.</b> The real mail that says FREE: P(FREE | not spam) × P(not spam) = 0.3 × 0.8. (In Episode 1's picture, that's 24 of the 80 real emails.)",
+    "<b>Step 3 · The bottom.</b> Add the two pieces: every way an email can end up saying FREE.",
+    "<b>Step 4 · The share.</b> P(spam | FREE) = 0.16 ÷ 0.40 = <b>0.4</b>, the same 16/40 we counted in Episode 1. This time we never had to count the overlap."
+  ];
+  const MAX0 = 6, MAX1 = 4;
+  let s0 = 0, s1 = 0;
+  const scenes = [...document.querySelectorAll('.scene')];
+  const rv0 = [...scenes[0].querySelectorAll('.rv')], rv1 = [...scenes[1].querySelectorAll('.rv')];
+
+  function setB0(s) { s0 = s; rv0.forEach(el => el.classList.toggle('on', +el.dataset.s <= s)); $('cap0').innerHTML = CAPS0[s]; updateNav(); }
+  function setBar(w1, w2) {   // widths as fractions of the full bar (0.40 = 100%)
+    $('bp1').style.width = (w1 * 100) + '%'; $('bp2').style.width = (w2 * 100) + '%';
+  }
+  function hot(ids) { ['m1', 'm2', 'm3', 'm4'].forEach(id => $(id).classList.toggle('hot', ids.includes(id))); }
+  function setB1(s) {
+    s1 = s; rv1.forEach(el => el.classList.toggle('on', +el.dataset.s <= s)); $('cap1').innerHTML = CAPS1[s];
+    if (s === 0) { hot([]); setBar(0, 0); $('share').innerHTML = ''; $('wantV').textContent = 'P(A | B) = ?'; }
+    if (s === 1) { hot(['m1', 'm2']); setBar(0.4, 0); $('share').innerHTML = 'Spam that says FREE: <b>0.16</b>.'; $('wantV').textContent = 'P(A | B) = ?'; }
+    if (s === 2) { hot(['m3', 'm4']); setBar(0.4, 0.6); $('share').innerHTML = 'Real mail that says FREE: <b>0.24</b>. It\'s the bigger piece, because there\'s so much more real mail.'; $('wantV').textContent = 'P(A | B) = ?'; }
+    if (s === 3) { hot([]); setBar(0.4, 0.6); $('share').innerHTML = 'Together: P(B) = <b>0.40</b>, all the FREE emails.'; $('wantV').textContent = 'P(A | B) = ?'; }
+    if (s === 4) { hot([]); setBar(0.4, 0.6); $('share').innerHTML = 'The purple piece is <b>0.16 / 0.40 = 0.4</b> of the bar. Even though 80% of spam says FREE, only 40% of FREE emails are spam.'; $('wantV').textContent = 'P(A | B) = 0.4'; }
+    updateNav();
+  }
+
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button'); d.className = 'dotn'; d.setAttribute('aria-label', 'Part ' + (i + 1));
+    d.onclick = () => go(i, false); $('dotsNav').appendChild(d);
+  });
+  let cur = 0;
+  function go(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dotsNav').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    $('app').classList.toggle('solo', i === 0);
+    if (i === 0) setB0(fromBack ? MAX0 : 0);
+    if (i === 1) setB1(fromBack ? MAX1 : 0);
+    updateNav();
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0 && s0 === 0;
+    $('nextBtn').disabled = cur === 1 && s1 === MAX1;
+    const stepping = (cur === 0 && s0 < MAX0) || (cur === 1 && s1 < MAX1);
+    $('nextBtn').textContent = stepping ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === 0 && s0 < MAX0) return setB0(s0 + 1);
+    if (cur === 1 && s1 < MAX1) return setB1(s1 + 1);
+    if (cur < scenes.length - 1) go(cur + 1, false);
+  }
+  function back() {
+    if (cur === 0 && s0 > 0) return setB0(s0 - 1);
+    if (cur === 1 && s1 > 0) return setB1(s1 - 1);
+    if (cur > 0) go(cur - 1, true);
+  }
+  $('nextBtn').onclick = next; $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  go(0, false);
+})();
+</script>
+</body>
+</html>

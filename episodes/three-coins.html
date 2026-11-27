@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Coins in a Bag · Flip the Conditional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#2a1630; --bg2:#3a1f42; --card:#fbf5ea; --ink:#f6eedf; --soft:#c9b6cf; --line:#5a3a62;
+  --fair:#9aa4b1; --bent:#c2783a; --gold:#e3b23c; --heads:#f1d27a; --tails:#6b5a70;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 30% 40%,#4a2752 0%,var(--bg) 65%);color:var(--ink);font-family:'Nunito Sans',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:700}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--soft);font-size:21px}
+.ep b{color:var(--gold)}
+.cf{color:#c3ccd8} .cb{color:#e6a06a} .cg{color:var(--gold)}
+
+/* ---------- stage ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:12px;padding:0 16px}
+#bag{width:min(46vw,640px);height:auto;display:block;background:linear-gradient(160deg,#3a1f42,#2a1630);border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.4),inset 0 0 0 1px #5a3a62}
+#bag text{font-family:'Nunito Sans',sans-serif}
+.coin{transform-box:fill-box;transform-origin:50% 50%}
+.readout{width:min(46vw,640px);background:#1c0f21;border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-height:66px;display:flex;align-items:center;justify-content:center;text-align:center}
+.readout .eq{font-family:'JetBrains Mono',monospace;font-size:clamp(16px,1.7vw,24px);font-weight:700}
+
+/* ---------- panel ---------- */
+.panel{position:relative;padding:10px 40px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:10px}
+h1.q{font-family:'Cormorant Garamond',serif;font-size:clamp(25px,2.6vw,38px);line-height:1.2;margin:0 0 14px;font-weight:700}
+h2{font-family:'Cormorant Garamond',serif;font-size:clamp(24px,2.5vw,36px);line-height:1.2;margin:0 0 14px;font-weight:700}
+.given{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+.given>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-top:5px solid var(--c)}
+.given .t{font-weight:800;font-size:16px;color:var(--c)}
+.given .x{font-size:14px;line-height:1.45;color:var(--ink)}
+.given .f{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--soft);margin-top:4px}
+.wantbox{background:#1c0f21;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:clamp(15px,1.4vw,19px);line-height:1.45;color:var(--soft)}
+.wantbox b{color:var(--ink)}
+.wantbox .f{font-family:'JetBrains Mono',monospace;color:var(--gold)}
+.steps{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}
+.sbtn{display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:11px 16px;font-size:clamp(15px,1.4vw,19px);font-weight:700;color:var(--ink);transition:.15s}
+.sbtn .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1c0f21;font-family:'JetBrains Mono',monospace;font-size:15px}
+.sbtn:hover:not(:disabled){border-color:var(--gold)}
+.sbtn.on{border-color:var(--gold);background:#4a2a3e}
+.sbtn.on .no{background:var(--gold);color:#2a1630}
+.sbtn:disabled{opacity:.4;cursor:default}
+.note{font-size:clamp(15px,1.35vw,19px);color:var(--soft);line-height:1.5;margin:0;min-height:3em}
+.note b{color:var(--ink)}
+
+/* ---------- chalkboard ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:12px 22px 10px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.bl{font-size:clamp(15px,1.32vw,19px);margin:2px 0;white-space:nowrap}
+.ind{padding-left:1.4em}
+.ind2{padding-left:4.6em}
+.kf{color:#c9d3e0} .kb{color:#ffbd8a} .kg{color:#ffd877}
+.bfrac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;font-size:.8em;margin:0 3px;text-align:center}
+.bfrac>span:first-child{border-bottom:2px solid currentColor;padding:0 5px 2px}
+.bfrac>span:last-child{padding:2px 5px 0}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 9px;transform:rotate(-4deg);color:#ffd877}
+.sep{border-top:2px dashed rgba(243,241,230,.3);margin:5px 0}
+.rv{opacity:0;transition:opacity .45s}
+.rv.on{opacity:1}
+.cap{margin-top:10px;font-size:clamp(15px,1.35vw,19px);line-height:1.45;color:var(--soft);min-height:3.2em}
+.cap b{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:700;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--gold);border-color:var(--gold);color:#2a1630}
+.dots{display:flex;gap:9px}
+.dotn{width:10px;height:10px;border-radius:50%;background:var(--line);border:none;padding:0}
+.dotn.on{background:var(--gold);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  .ep{display:none}
+  #bag,.readout{width:94vw}
+  .stage{padding:12px 0}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(42,22,48,.96);gap:12px;padding:10px}
+  .given{grid-template-columns:1fr}
+  .bl{white-space:normal}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 6 · <b>Three Coins in a Bag</b></div>
+    <span></span>
+  </header>
+
+  <div class="stage">
+    <svg id="bag" viewBox="0 0 640 420" aria-label="A velvet bag and twelve draws of three kinds of coin">
+      <defs>
+        <radialGradient id="gF" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f1f4f8"/><stop offset=".6" stop-color="#a9b2be"/><stop offset="1" stop-color="#6d7682"/></radialGradient>
+        <radialGradient id="gB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f6cfa6"/><stop offset=".6" stop-color="#c2783a"/><stop offset="1" stop-color="#7d4418"/></radialGradient>
+        <radialGradient id="gG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c2"/><stop offset=".6" stop-color="#e3b23c"/><stop offset="1" stop-color="#9a6d0f"/></radialGradient>
+        <radialGradient id="velvet" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#8a3a7a"/><stop offset="1" stop-color="#4a1640"/></radialGradient>
+      </defs>
+      <!-- the bag -->
+      <g transform="translate(64 6) scale(.72)">
+        <path d="M-38 42 Q-48 98 0 104 Q48 98 38 42 Q22 30 0 32 Q-22 30 -38 42Z" fill="url(#velvet)" stroke="#2a0f26" stroke-width="2"/>
+        <path d="M-30 40 Q0 24 30 40" fill="none" stroke="#e3b23c" stroke-width="3"/>
+        <path d="M-12 30 Q-20 10 -8 4 M12 30 Q20 10 8 4" fill="none" stroke="#e3b23c" stroke-width="2.5"/>
+        <circle cx="-8" cy="4" r="3" fill="#e3b23c"/><circle cx="8" cy="4" r="3" fill="#e3b23c"/>
+        <text x="0" y="126" text-anchor="middle" font-size="17" font-weight="800" fill="#c9b6cf">1 of each</text>
+      </g>
+      <!-- three coins legend -->
+      <g transform="translate(160 18)" font-size="13" font-weight="800">
+        <circle cx="16" cy="22" r="14" fill="url(#gF)"/><text x="38" y="20" fill="#c3ccd8">fair</text><text x="38" y="36" fill="#c9b6cf" font-weight="600">heads 1/2</text>
+        <ellipse cx="166" cy="22" rx="16" ry="12" fill="url(#gB)" transform="rotate(-12 166 22)"/><text x="190" y="20" fill="#e6a06a">bent</text><text x="190" y="36" fill="#c9b6cf" font-weight="600">heads 3/4</text>
+        <circle cx="316" cy="22" r="14" fill="url(#gG)"/><text x="338" y="20" fill="#e3b23c">two-headed</text><text x="338" y="36" fill="#c9b6cf" font-weight="600">heads always</text>
+      </g>
+      <text x="320" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#c9b6cf" id="drawsLab">12 imagined draws: 4 with each coin</text>
+      <g id="rows"></g>
+      <text id="tally" x="320" y="408" text-anchor="middle" font-size="18" font-weight="800" fill="#f1d27a" opacity="0" style="transition:opacity .4s"></text>
+    </svg>
+    <div class="readout"><span class="eq" id="eq">a bag with three coins</span></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The problem</div>
+      <h1 class="q">A bag holds three coins. You pull one out at random, without looking, and flip it. <span class="cg">Heads.</span> What's the probability you're holding each coin?</h1>
+      <div class="given">
+        <div style="--c:#c3ccd8"><div class="t">Fair coin</div><div class="x">lands heads half the time</div><div class="f">P(fair) = 1/3<br>P(H | fair) = 1/2</div></div>
+        <div style="--c:#e6a06a"><div class="t">Bent coin</div><div class="x">lands heads 3/4 of the time</div><div class="f">P(bent) = 1/3<br>P(H | bent) = 3/4</div></div>
+        <div style="--c:#e3b23c"><div class="t">Two-headed coin</div><div class="x">heads on both sides</div><div class="f">P(2H) = 1/3<br>P(H | 2H) = 1</div></div>
+      </div>
+      <div class="wantbox">Each coin's heads rate is the <b>measurable</b> direction: flip it a lot and count. The question asks the <b>other direction</b>, once for each coin: <span class="f">P(coin | H)</span>.</div>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Picture it</div>
+      <h2>Imagine 12 draws from the bag: each coin comes out 4 times.</h2>
+      <div class="steps">
+        <button class="sbtn" id="s1"><span class="no">1</span>Draw 12 times: 4 fair, 4 bent, 4 two-headed</button>
+        <button class="sbtn" id="s2" disabled><span class="no">2</span>Flip every one</button>
+        <button class="sbtn" id="s3" disabled><span class="no">3</span>We got heads: shrink the room to the heads</button>
+      </div>
+      <p class="note" id="note">Click step 1.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">what we have: &nbsp;P(fair) = P(bent) = P(2H) = 1/3</div>
+        <div class="bl rv ind" data-s="1"><span class="kf">P(H | fair) = 1/2</span> &nbsp; <span class="kb">P(H | bent) = 3/4</span> &nbsp; <span class="kg">P(H | 2H) = 1</span></div>
+        <div class="bl rv" data-s="2">what we want: &nbsp;<span class="kg">P(fair | H), &nbsp;P(bent | H), &nbsp;P(2H | H)</span></div>
+        <div class="sep rv" data-s="3"></div>
+        <div class="bl rv" data-s="3">the bottom: &nbsp;P(H) = P(H | fair)·P(fair) + P(H | bent)·P(bent)</div>
+        <div class="bl rv ind2" data-s="3">+ P(H | 2H)·P(2H)</div>
+        <div class="bl rv ind2" data-s="4">= <span class="kf"><span class="bfrac"><span>1</span><span>2</span></span>·<span class="bfrac"><span>1</span><span>3</span></span></span> + <span class="kb"><span class="bfrac"><span>3</span><span>4</span></span>·<span class="bfrac"><span>1</span><span>3</span></span></span> + <span class="kg">1·<span class="bfrac"><span>1</span><span>3</span></span></span> = <span class="kf"><span class="bfrac"><span>1</span><span>6</span></span></span> + <span class="kb"><span class="bfrac"><span>1</span><span>4</span></span></span> + <span class="kg"><span class="bfrac"><span>1</span><span>3</span></span></span></div>
+        <div class="bl rv ind2" data-s="4">= <span class="bfrac"><span>2</span><span>12</span></span> + <span class="bfrac"><span>3</span><span>12</span></span> + <span class="bfrac"><span>4</span><span>12</span></span> = <span class="bfrac"><span>9</span><span>12</span></span> = <span class="bfrac"><span>3</span><span>4</span></span></div>
+        <div class="sep rv" data-s="5"></div>
+        <div class="bl rv" data-s="5">Bayes' rule: &nbsp;<span class="kf">P(fair | H)</span> = <span class="bfrac"><span>P(H | fair)·P(fair)</span><span>P(H)</span></span> = <span class="bfrac"><span>1/6</span><span>3/4</span></span> = <span class="circ">2/9</span></div>
+        <div class="bl ind2"><span class="rv" data-s="6"><span class="kb">P(bent | H)</span> = <span class="bfrac"><span>1/4</span><span>3/4</span></span> = <span class="circ">1/3</span></span> &nbsp;&nbsp;&nbsp; <span class="rv" data-s="7"><span class="kg">P(2H | H)</span> = <span class="bfrac"><span>1/3</span><span>3/4</span></span> = <span class="circ">4/9</span></span></div>
+        <div class="bl rv ind2" data-s="7">check: <span class="bfrac"><span>2</span><span>9</span></span> + <span class="bfrac"><span>3</span><span>9</span></span> + <span class="bfrac"><span>4</span><span>9</span></span> = 1 ✓</div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dotsNav"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- sound ----------
+  let actx = null;
+  function tone(freq, dur, vol, when, type) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const ting = () => { tone(2200, 0.12, 0.03); tone(3300, 0.08, 0.015); };
+  const chord = () => { tone(523, 0.22, 0.04); tone(659, 0.22, 0.04, 0.07); tone(784, 0.3, 0.04, 0.14); };
+
+  // ---------- 12 draws: 4 of each coin, flips fixed so counts are exact ----------
+  const KINDS = [
+    { k: 'fair', grad: 'url(#gF)', label: '#c3ccd8', name: 'fair', flips: ['H', 'T', 'H', 'T'], shape: 'circle' },
+    { k: 'bent', grad: 'url(#gB)', label: '#e6a06a', name: 'bent', flips: ['H', 'H', 'T', 'H'], shape: 'ellipse' },
+    { k: '2H',   grad: 'url(#gG)', label: '#e3b23c', name: 'two-headed', flips: ['H', 'H', 'H', 'H'], shape: 'circle' }
+  ];
+  const coins = [];
+  KINDS.forEach((K, row) => {
+    const y = 140 + row * 88;
+    const lab = document.createElementNS(NS, 'text');
+    lab.setAttribute('x', 40); lab.setAttribute('y', y + 6); lab.setAttribute('font-size', 15); lab.setAttribute('font-weight', 800);
+    lab.setAttribute('fill', K.label); lab.textContent = K.name; $('rows').appendChild(lab);
+    const cnt = document.createElementNS(NS, 'text');
+    cnt.setAttribute('x', 600); cnt.setAttribute('y', y + 6); cnt.setAttribute('font-size', 17); cnt.setAttribute('font-weight', 800);
+    cnt.setAttribute('text-anchor', 'end'); cnt.setAttribute('fill', K.label); cnt.setAttribute('opacity', 0); $('rows').appendChild(cnt);
+    K.cnt = cnt;
+    K.flips.forEach((f, i) => {
+      const x = 190 + i * 78;
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'coin');
+      const body = K.shape === 'ellipse' ? document.createElementNS(NS, 'ellipse') : document.createElementNS(NS, 'circle');
+      if (K.shape === 'ellipse') { body.setAttribute('rx', 30); body.setAttribute('ry', 23); body.setAttribute('transform', `rotate(-12 ${x} ${y})`); }
+      else body.setAttribute('r', 27);
+      body.setAttribute('cx', x); body.setAttribute('cy', y); body.setAttribute('fill', K.grad);
+      body.setAttribute('stroke', 'rgba(0,0,0,.35)'); body.setAttribute('stroke-width', 2);
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', x); t.setAttribute('y', y + 8); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', 24); t.setAttribute('font-weight', 800); t.setAttribute('fill', '#2a1630');
+      const ring = document.createElementNS(NS, 'circle');
+      ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 35);
+      ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', '#f1d27a'); ring.setAttribute('stroke-width', 3.5); ring.setAttribute('opacity', 0);
+      g.appendChild(ring); g.appendChild(body); g.appendChild(t);
+      $('rows').appendChild(g);
+      coins.push({ K, f, g, t, ring, x, y });
+    });
+  });
+  const eq = h => $('eq').innerHTML = h;
+  function showCoins(on) { coins.forEach(c => { c.g.style.opacity = on ? 1 : 0; c.g.style.transform = ''; }); }
+  function face(c, show) { c.t.textContent = show ? c.f : ''; }
+  function resetLook() {
+    coins.forEach(c => { c.g.style.opacity = 1; c.ring.setAttribute('opacity', 0); face(c, false); });
+    KINDS.forEach(K => K.cnt.setAttribute('opacity', 0));
+    $('tally').setAttribute('opacity', 0);
+  }
+  function showFaces() {
+    coins.forEach(c => { face(c, true); c.g.style.opacity = 1; c.ring.setAttribute('opacity', c.f === 'H' ? 1 : 0); });
+    KINDS.forEach(K => { K.cnt.textContent = `${K.flips.filter(f => f === 'H').length} H`; K.cnt.setAttribute('opacity', 1); });
+  }
+  function shrink(only) {   // only: kind to emphasize, or null for all heads
+    coins.forEach(c => {
+      face(c, true);
+      const keep = c.f === 'H' && (!only || c.K.k === only);
+      c.g.style.opacity = c.f === 'H' ? (keep ? 1 : .35) : .08;
+      c.ring.setAttribute('opacity', keep ? 1 : 0);
+    });
+    KINDS.forEach(K => { K.cnt.textContent = `${K.flips.filter(f => f === 'H').length} of 9`; K.cnt.setAttribute('opacity', !only || K.k === only ? 1 : .35); });
+    $('tally').textContent = 'the room: 9 heads  →  2 fair · 3 bent · 4 two-headed';
+    $('tally').setAttribute('opacity', 1);
+  }
+
+  // ---------- animations ----------
+  let busy = false;
+  function dropIn(done) {
+    busy = true; coins.forEach(c => { c.g.style.opacity = 0; face(c, false); c.ring.setAttribute('opacity', 0); });
+    KINDS.forEach(K => K.cnt.setAttribute('opacity', 0)); $('tally').setAttribute('opacity', 0);
+    coins.forEach((c, i) => setTimeout(() => {
+      c.g.animate([{ opacity: 0, transform: 'translateY(-30px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
+      c.g.style.opacity = 1; ting();
+      if (i === coins.length - 1) setTimeout(() => { busy = false; done && done(); }, 340);
+    }, i * 90));
+  }
+  function flipAll(done) {
+    busy = true;
+    coins.forEach((c, i) => setTimeout(() => {
+      c.g.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0.05)', offset: .5 }, { transform: 'scaleX(1)' }], { duration: 420 });
+      setTimeout(() => { face(c, true); if (c.f === 'H') c.ring.setAttribute('opacity', 1); ting(); }, 210);
+      if (i === coins.length - 1) setTimeout(() => { showFaces(); busy = false; done && done(); }, 460);
+    }, i * 80));
+  }
+
+  const NOTES = {
+    1: 'Each coin is equally likely to come out of the bag, so in 12 imagined draws, each comes out <b>4 times</b>. That\'s P(coin) = 1/3.',
+    2: 'Flip each one. The fair coin gives heads <b class="cf">2</b> of 4 times, the bent coin <b class="cb">3</b> of 4, and the two-headed coin <b class="cg">4</b> of 4. That\'s <b>9 heads</b> in all.',
+    3: 'We saw heads, so <b>the room shrinks to the 9 heads</b>. Of those, <b class="cf">2</b> came from the fair coin, <b class="cb">3</b> from the bent one, <b class="cg">4</b> from the two-headed one: <b>2/9, 3/9 = 1/3, 4/9</b>. One heads can\'t tell you for sure, but it makes the two-headed coin the most likely and the fair coin the least.'
+  };
+  function stepUI(n) {
+    ['s1', 's2', 's3'].forEach((id, i) => { $(id).classList.toggle('on', i < n); $(id).disabled = i > n; });
+    $('note').innerHTML = n ? NOTES[n] : 'Click step 1.';
+  }
+  $('s1').onclick = () => { if (busy) return; stepUI(1); eq('<span class="cf">4 fair</span> · <span class="cb">4 bent</span> · <span class="cg">4 two-headed</span>'); dropIn(); };
+  $('s2').onclick = () => { if (busy) return; stepUI(2); flipAll(() => eq('heads: <span class="cf">2</span> + <span class="cb">3</span> + <span class="cg">4</span> = 9 of 12')); };
+  $('s3').onclick = () => { if (busy) return; stepUI(3); shrink(null); chord(); eq('<span class="cf">2/9</span> · <span class="cb">3/9</span> · <span class="cg">4/9</span>'); };
+
+  // ---------- board ----------
+  const MAX = 7;
+  const CAPS = [
+    "On paper: write down what you have, find the bottom of Bayes' rule, then use the rule once for each coin. Click <b>Next</b> for each step.",
+    "<b>Step 1 · What we have.</b> Each coin is equally likely to come out of the bag: 1/3 each. And each coin's chance of heads, which is the direction you can measure.",
+    "<b>Step 2 · What we want.</b> Three answers this time, one for each coin, all <b>given</b> heads.",
+    "<b>Step 3 · The bottom: every way to get heads.</b> With three coins, P(H) just has <b>three pieces</b>, one for each coin.",
+    "<b>Step 4 · Plug in.</b> 1/6 + 1/4 + 1/3. Over 12: 2/12 + 3/12 + 4/12 = 9/12 = 3/4. (In the picture: 9 heads out of 12 draws.)",
+    "<b>Step 5 · Bayes' rule for the fair coin.</b> Its piece of the bottom, 1/6, out of 3/4. Dividing by 3/4 is multiplying by 4/3: 1/6 · 4/3 = 4/18 = <b>2/9</b>.",
+    "<b>Step 6 · The bent coin.</b> Its piece, 1/4, out of 3/4: <b>1/3</b>.",
+    "<b>Step 7 · The two-headed coin.</b> Its piece, 1/3, out of 3/4: 1/3 · 4/3 = <b>4/9</b>. The three answers add to 1, as they should: the coin in your hand is one of the three."
+  ];
+  let bs = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  function setBoard(s) {
+    bs = s; rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s)); $('cap').innerHTML = CAPS[s];
+    if (s <= 2) { resetLook(); eq(s === 2 ? 'P(coin | H) = ?' : 'each coin: 1/3'); }
+    if (s === 3 || s === 4) { showFaces(); $('tally').setAttribute('opacity', 0); eq(s === 4 ? 'P(H) = <span class="cf">1/6</span> + <span class="cb">1/4</span> + <span class="cg">1/3</span> = 3/4' : 'P(H): every way to get heads'); }
+    if (s === 5) { shrink('fair'); eq('P(fair | H) = <span class="cf">1/6</span> ÷ 3/4 = 2/9'); }
+    if (s === 6) { shrink('bent'); eq('P(bent | H) = <span class="cb">1/4</span> ÷ 3/4 = 1/3'); }
+    if (s === 7) { shrink(null); eq('<span class="cf">2/9</span> + <span class="cb">3/9</span> + <span class="cg">4/9</span> = 1'); }
+    updateNav();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button'); d.className = 'dotn'; d.setAttribute('aria-label', 'Part ' + (i + 1));
+    d.onclick = () => go(i, false); $('dotsNav').appendChild(d);
+  });
+  function go(i, fromBack) {
+    if (busy) return;
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dotsNav').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i === 0) { resetLook(); eq('a bag with three coins'); }
+    if (i === 1) { coins.forEach(c => { c.g.style.opacity = 0; face(c, false); c.ring.setAttribute('opacity', 0); }); KINDS.forEach(K => K.cnt.setAttribute('opacity', 0)); $('tally').setAttribute('opacity', 0); stepUI(0); eq('the bag is closed'); }
+    if (i === 2) setBoard(fromBack ? MAX : 0);
+    updateNav();
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === 2 && bs === MAX;
+    $('nextBtn').textContent = cur === 2 && bs < MAX ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (busy) return;
+    if (cur === 2 && bs < MAX) return setBoard(bs + 1);
+    if (cur < scenes.length - 1) go(cur + 1, false);
+  }
+  function back() {
+    if (busy) return;
+    if (cur === 2 && bs > 0) return setBoard(bs - 1);
+    if (cur > 0) go(cur - 1, true);
+  }
+  $('nextBtn').onclick = next; $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  go(0, false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Problems · Flip the Conditional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;600;700;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --card:#fffdf8; --ink:#22252e; --soft:#666b78; --line:#e2ddd1; --accent:#7c3aed;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-weight:700;color:var(--soft);font-size:15px}
+.ep b{color:var(--accent)}
+.tabs{grid-column:1/-1;display:flex;gap:8px;justify-content:center;padding:0 28px 6px;flex-wrap:wrap}
+.tab{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;color:var(--soft)}
+.tab:hover{color:var(--ink);border-color:var(--soft)}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* ---------- problem card ---------- */
+.left{display:flex;align-items:center;padding:10px 12px 10px 28px;min-height:0}
+.pcard{background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line),0 12px 30px rgba(34,37,46,.06);padding:22px 24px;width:100%;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pnum{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800}
+.pcard h1{font-family:'Literata',serif;font-size:clamp(24px,2.4vw,34px);margin:6px 0 4px;line-height:1.15}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--soft);background:var(--bg);border-radius:999px;padding:3px 10px;margin-bottom:14px}
+.stmt{font-family:'Literata',serif;font-size:clamp(17px,1.55vw,21px);line-height:1.55;margin:0 0 16px}
+.stmt b{color:var(--accent)}
+.try{border-top:1px dashed var(--line);padding-top:12px;font-size:15px;color:var(--soft);line-height:1.5}
+.try b{color:var(--ink)}
+
+/* ---------- board ---------- */
+.right{display:flex;flex-direction:column;justify-content:center;padding:10px 40px 10px 14px;min-height:0}
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:16px 26px 14px;min-height:300px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.2);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.bl{font-size:clamp(17px,1.65vw,24px);margin:5px 0;white-space:nowrap;opacity:0;transform:translateY(5px);transition:opacity .45s,transform .45s}
+.bl.on{opacity:1;transform:none}
+.bl.ind{padding-left:1.4em}
+.bl.ind2{padding-left:5.4em}
+.sep{border-top:2px dashed rgba(243,241,230,.3);margin:8px 0}
+.kg{color:#ffd877} .kp{color:#c9b2ff} .kb{color:#9cc2ff} .ko{color:#ffc56b} .kr{color:#ff9a96} .kt{color:#7fe3d6}
+.aside{font-size:.66em;color:rgba(243,241,230,.75);margin-left:10px}
+.bfrac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;font-size:.82em;margin:0 3px;text-align:center}
+.bfrac>span:first-child{border-bottom:2px solid currentColor;padding:0 5px 2px}
+.bfrac>span:last-child{padding:2px 5px 0}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 10px;transform:rotate(-4deg);color:#ffd877}
+.empty{font-size:clamp(17px,1.6vw,22px);color:rgba(243,241,230,.55);text-align:center;margin-top:90px;transition:opacity .3s}
+.cap{margin-top:12px;font-size:clamp(15px,1.35vw,19px);line-height:1.45;color:var(--soft);min-height:3.2em}
+.cap b{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:700;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.prog{font-size:14px;color:var(--soft);font-weight:600;min-width:9em;text-align:center}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:10px 16px}
+  .ep{display:none}
+  .left,.right{padding:10px 16px}
+  footer{position:sticky;bottom:0;background:rgba(244,241,234,.96);gap:12px;padding:10px}
+  .bl{white-space:normal}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Practice · <b>New Problems</b></div>
+    <span></span>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div class="left"><div class="pcard" id="pcard"></div></div>
+  <div class="right">
+    <div class="board" id="board"></div>
+    <div class="cap" id="cap"></div>
+  </div>
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <span class="prog" id="prog"></span>
+    <button class="nav primary" id="nextBtn">Next step →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const F = (a, b) => `<span class="bfrac"><span>${a}</span><span>${b}</span></span>`;
+  const C = x => `<span class="circ">${x}</span>`;
+
+  // each problem: lines = [step, html, cls]; caps[k] explains step k (caps[0] = before any step)
+  const P = [
+    { title: 'Sports and Band', tag: 'Conditionals from counts',
+      stmt: 'A school has 200 students. <b>60</b> play a sport, <b>50</b> are in the band, and <b>20</b> do both. Find P(band | sport) and P(sport | band).',
+      lines: [
+        [1, 'have: &nbsp;S = plays a sport: 60 &nbsp;&nbsp; B = in band: 50 &nbsp;&nbsp; both: 20'],
+        [2, '<span class="kp">P(B | S)</span> = ' + F('20', '60') + ' = ' + C('1/3') + '<span class="aside">room: the 60 athletes</span>'],
+        [3, '<span class="kp">P(S | B)</span> = ' + F('20', '50') + ' = ' + C('2/5') + '<span class="aside">room: the 50 band members</span>'],
+        [4, '<span class="kg">same top (20), different room → different answers</span>']
+      ],
+      caps: ['Draw the Venn diagram in your head (or on paper): two circles, 20 in the overlap.',
+        '<b>Step 1.</b> Write down the counts. The 200 doesn\'t end up mattering for these two questions. Each conditional uses a smaller room.',
+        '<b>Step 2.</b> "Given sport" shrinks the room to the 60 athletes. 20 of them are in band.',
+        '<b>Step 3.</b> "Given band" shrinks the room to the 50 band members. The same 20 do a sport.',
+        '<b>Step 4.</b> The two conditionals share the overlap on top but use different rooms on the bottom, so P(B | S) ≠ P(S | B).'] },
+
+    { title: 'On Sale', tag: 'The multiplication rule',
+      stmt: '<b>30%</b> of a store\'s customers shop with the store\'s app. Of the app shoppers, <b>40%</b> buy something on sale. What fraction of all customers shop with the app <b>and</b> buy something on sale?',
+      lines: [
+        [1, 'have: &nbsp;P(A) = 0.3 &nbsp;&nbsp; P(S | A) = 0.4'],
+        [2, 'want: &nbsp;<span class="kg">P(AS)</span>'],
+        [3, 'P(AS) = P(S | A) · P(A) = 0.4 × 0.3 = ' + C('0.12')]
+      ],
+      caps: ['A = shops with the app, S = buys something on sale.',
+        '<b>Step 1.</b> The 40% is out of the app shoppers only, so it\'s a conditional: P(S | A).',
+        '<b>Step 2.</b> "App AND sale" is the overlap, P(AS).',
+        '<b>Step 3.</b> From Episode 2: the overlap = the conditional × the chance of its room. 12% of all customers.'] },
+
+    { title: 'The Snow-Day Bus', tag: 'Splitting into pieces: P(L) = P(L | S)P(S) + P(L | Sᶜ)P(Sᶜ)',
+      stmt: 'It snows on <b>20%</b> of winter school days. On snowy days the bus is late <b>half</b> the time. On other days it\'s late <b>10%</b> of the time. On a random winter day, what\'s the probability the bus is late?',
+      lines: [
+        [1, 'have: &nbsp;P(S) = 0.2 &nbsp; P(L | S) = 0.5'],
+        [1, 'P(Sᶜ) = 0.8 &nbsp; P(L | Sᶜ) = 0.1', 'ind2'],
+        [2, 'want: &nbsp;<span class="kg">P(L)</span>'],
+        [3, 'P(L) = P(L | S) · P(S) + P(L | Sᶜ) · P(Sᶜ)'],
+        [4, '= 0.5 × 0.2 + 0.1 × 0.8', 'ind2'],
+        [4, '= <span class="kb">0.10</span> + <span class="ko">0.08</span> = ' + C('0.18'), 'ind2']
+      ],
+      caps: ['S = it snows, L = the bus is late.',
+        '<b>Step 1.</b> Two kinds of days, and a late-rate for each. Sᶜ means "no snow."',
+        '<b>Step 2.</b> Not a conditional this time, just how often the bus is late overall.',
+        '<b>Step 3.</b> From Episode 2: split the late days into snowy ones and non-snowy ones.',
+        '<b>Step 4.</b> 10% of all days are snowy-and-late, 8% are clear-and-late. The bus is late 18% of the time.'] },
+
+    { title: 'Late Again', tag: 'Bayes\' rule',
+      stmt: 'Same bus as the last problem. Today the bus <b>was late</b>. What\'s the probability it snowed?',
+      lines: [
+        [1, 'have: &nbsp;P(S) = 0.2 &nbsp; P(L | S) = 0.5'],
+        [1, 'P(Sᶜ) = 0.8 &nbsp; P(L | Sᶜ) = 0.1', 'ind2'],
+        [2, 'want: &nbsp;<span class="kg">P(S | L)</span>'],
+        [3, 'the bottom: &nbsp;P(L) = 0.10 + 0.08 = 0.18 <span class="aside">from the last problem</span>'],
+        [4, 'Bayes\' rule: &nbsp;P(S | L) = ' + F('P(L | S) · P(S)', 'P(L)')],
+        [4, '= ' + F('0.10', '0.18') + ' = ' + F('10', '18') + ' = ' + C('5/9') + '<span class="aside">about 56%</span>', 'ind2']
+      ],
+      caps: ['Now flip the conditional: we know the bus was late.',
+        '<b>Step 1.</b> Same facts as before.',
+        '<b>Step 2.</b> The other direction: snow, given late.',
+        '<b>Step 3.</b> The bottom of Bayes\' rule is the P(L) we just found.',
+        '<b>Step 4.</b> The snowy piece of the bottom, 0.10, out of 0.18. Only 20% of days are snowy, but more than half of late days are.'] },
+
+    { title: 'The AI Image Detector', tag: 'Bayes\' rule',
+      stmt: 'In a social-media feed, <b>10%</b> of images are AI-made. A detector flags <b>90%</b> of AI-made images, and wrongly flags <b>10%</b> of real ones. An image gets flagged. What\'s the probability it\'s AI-made?',
+      lines: [
+        [1, 'have: &nbsp;P(AI) = 0.1 &nbsp; P(F | AI) = 0.9'],
+        [1, 'P(real) = 0.9 &nbsp; P(F | real) = 0.1', 'ind2'],
+        [2, 'want: &nbsp;<span class="kg">P(AI | F)</span>'],
+        [3, 'the bottom: &nbsp;P(F) = P(F | AI) · P(AI) + P(F | real) · P(real)'],
+        [4, '= 0.9 × 0.1 + 0.1 × 0.9 = <span class="kb">0.09</span> + <span class="ko">0.09</span> = 0.18', 'ind2'],
+        [5, 'Bayes\' rule: &nbsp;P(AI | F) = ' + F('0.09', '0.18') + ' = ' + C('1/2')]
+      ],
+      caps: ['F = the detector flags the image.',
+        '<b>Step 1.</b> The 90% and 10% are what the detector\'s makers measured on images they knew the answer for.',
+        '<b>Step 2.</b> What a user wants to know when they see a flag.',
+        '<b>Step 3.</b> Every way an image gets flagged: it\'s AI and caught, or it\'s real and wrongly flagged.',
+        '<b>Step 4.</b> The two pieces are equal! The detector catches most AI images, but there are 9 times as many real ones to make mistakes on.',
+        '<b>Step 5.</b> A "90% accurate" detector, and a flag means a coin flip. The base rate matters.'] },
+
+    { title: 'Three Jars', tag: 'Bayes\' rule with three hypotheses',
+      stmt: 'Three jars: Jar 1 has <b>1 red and 3 blue</b> marbles, Jar 2 has <b>2 red and 2 blue</b>, Jar 3 has <b>4 red</b>. You pick a jar at random and draw one marble. It\'s <b>red</b>. What\'s the probability of each jar?',
+      lines: [
+        [1, 'have: &nbsp;P(J1) = P(J2) = P(J3) = 1/3'],
+        [1, 'P(R | J1) = 1/4 &nbsp; P(R | J2) = 1/2 &nbsp; P(R | J3) = 1', 'ind'],
+        [2, 'want: &nbsp;<span class="kg">P(J1 | R), &nbsp;P(J2 | R), &nbsp;P(J3 | R)</span>'],
+        [3, 'the bottom: &nbsp;P(R) = ' + F('1', '4') + '·' + F('1', '3') + ' + ' + F('1', '2') + '·' + F('1', '3') + ' + 1·' + F('1', '3') + ' = ' + F('1', '12') + ' + ' + F('2', '12') + ' + ' + F('4', '12') + ' = ' + F('7', '12')],
+        [4, 'P(J1 | R) = ' + F('1/12', '7/12') + ' = ' + C('1/7') + ' &nbsp; P(J2 | R) = ' + F('2/12', '7/12') + ' = ' + C('2/7')],
+        [4, 'P(J3 | R) = ' + F('4/12', '7/12') + ' = ' + C('4/7') + '<span class="aside">check: 1 + 2 + 4 = 7 sevenths ✓</span>', 'ind']
+      ],
+      caps: ['Like the three coins: three hypotheses, so the bottom will have three pieces.',
+        '<b>Step 1.</b> Each jar is equally likely to be picked. The chance of red depends on the jar.',
+        '<b>Step 2.</b> One answer for each jar.',
+        '<b>Step 3.</b> Every way to end up with red: one piece per jar. Twelfths make the adding easy.',
+        '<b>Step 4.</b> Each jar\'s piece out of 7/12. The twelfths cancel, so the answers are just 1, 2, 4 out of 7.'] },
+
+    { title: 'A Rare Condition', tag: 'Bayes\' rule and the base rate',
+      stmt: '<b>1 in 100</b> people have a certain condition. A test comes back positive for <b>90%</b> of people who have it, and for <b>10%</b> of people who don\'t. You test positive. What\'s the probability you have the condition?',
+      lines: [
+        [1, 'have: &nbsp;P(C) = 0.01 &nbsp; P(+ | C) = 0.9'],
+        [1, 'P(Cᶜ) = 0.99 &nbsp; P(+ | Cᶜ) = 0.1', 'ind2'],
+        [2, 'want: &nbsp;<span class="kg">P(C | +)</span>'],
+        [3, 'the bottom: &nbsp;P(+) = P(+ | C) · P(C) + P(+ | Cᶜ) · P(Cᶜ)'],
+        [4, '= 0.9 × 0.01 + 0.1 × 0.99 = <span class="kb">0.009</span> + <span class="ko">0.099</span> = 0.108', 'ind2'],
+        [5, 'Bayes\' rule: &nbsp;P(C | +) = ' + F('0.009', '0.108') + ' = ' + F('9', '108') + ' = ' + C('1/12') + '<span class="aside">about 8%</span>']
+      ],
+      caps: ['C = has the condition, + = tests positive.',
+        '<b>Step 1.</b> The test\'s 90% and 10% are measured on people whose status is known.',
+        '<b>Step 2.</b> What the patient wants to know.',
+        '<b>Step 3.</b> Every way to test positive: sick and caught, or healthy and a false alarm.',
+        '<b>Step 4.</b> The false alarms (0.099) are 11 times the true positives (0.009), because 99 of every 100 people are healthy.',
+        '<b>Step 5.</b> A positive test means only about an 8% chance. That\'s why a second test is ordered.'] }
+  ];
+
+  // ---------- rendering ----------
+  let pi = 0, step = 0;
+  P.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'tab'; b.textContent = (i + 1) + '. ' + p.title;
+    b.onclick = () => load(i, 0); $('tabs').appendChild(b);
+  });
+  const maxStep = p => Math.max(...p.lines.map(l => l[0]));
+  function load(i, s) {
+    pi = i; const p = P[i];
+    [...$('tabs').children].forEach((b, j) => b.classList.toggle('on', j === i));
+    $('pcard').innerHTML = `<div class="pnum">Problem ${i + 1} of ${P.length}</div><h1>${p.title}</h1><span class="tag">${p.tag}</span>
+      <p class="stmt">${p.stmt}</p><div class="try"><b>Try it on paper first.</b> Then click <b>Next step</b> to see the board one line at a time.</div>`;
+    $('pcard').style.animation = 'none'; void $('pcard').offsetWidth; $('pcard').style.animation = '';
+    $('board').innerHTML = '<div class="empty" id="empty">Work it out on paper, then reveal the board.</div>' +
+      p.lines.map(([k, h, cls]) => (/^(the bottom|Bayes)/.test(h.replace(/<[^>]+>/g, '')) ? `<div class="sep" data-s="${k}" style="opacity:0;transition:opacity .45s"></div>` : '') +
+        `<div class="bl ${cls || ''}" data-s="${k}">${h}</div>`).join('');
+    setStep(s);
+    history.replaceState(null, '', '#p' + (i + 1));
+  }
+  function setStep(s) {
+    step = s; const p = P[pi];
+    document.querySelectorAll('#board [data-s]').forEach(el => {
+      const on = +el.dataset.s <= s;
+      if (el.classList.contains('sep')) el.style.opacity = on ? 1 : 0; else el.classList.toggle('on', on);
+    });
+    const em = $('empty'); if (em) em.style.display = s ? 'none' : '';
+    $('cap').innerHTML = p.caps[s] || '';
+    $('prog').textContent = `Problem ${pi + 1} · step ${s} of ${maxStep(p)}`;
+    $('backBtn').disabled = pi === 0 && s === 0;
+    const last = s === maxStep(p);
+    $('nextBtn').textContent = last ? (pi < P.length - 1 ? 'Next problem →' : 'Done') : 'Next step →';
+    $('nextBtn').disabled = last && pi === P.length - 1;
+  }
+  function next() {
+    const p = P[pi];
+    if (step < maxStep(p)) return setStep(step + 1);
+    if (pi < P.length - 1) load(pi + 1, 0);
+  }
+  function back() {
+    if (step > 0) return setStep(step - 1);
+    if (pi > 0) load(pi - 1, maxStep(P[pi - 1]));
+  }
+  $('nextBtn').onclick = next; $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+  const m = location.hash.match(/^#p(\d+)$/);
+  load(m ? Math.min(P.length, Math.max(1, +m[1])) - 1 : 0, 0);
+})();
+</script>
+</body>
+</html>
